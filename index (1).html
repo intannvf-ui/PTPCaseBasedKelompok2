@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Visualisasi Interaktif Valuasi Massal Tanah di Kecamatan Gresik</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <!-- Chart.js — wajib untuk Story Mapping charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- ═══ NAV ══════════════════════════════════════════════ -->
+<nav>
+  <div class="nav-inner">
+    <div class="nav-logo">CaseBased <span>2</span></div>
+    <div class="nav-links">
+      <a href="#hero">Home</a>
+      <a href="#tentang">Tentang</a>
+      <a href="#dashboard">Dashboard Analitik</a>
+      <a href="#story">Story Mapping</a>
+      <a href="#glossary">Glossary</a>
+      <a href="#tim">Kelompok</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══ HERO ══════════════════════════════════════════════ -->
+<section id="hero">
+  <div class="hero-eyebrow">
+    <span class="dot"></span>
+    Tugas Case-Based · Penilaian Tanah &amp; Properti
+  </div>
+
+  <h1 class="hero-title">
+    Visualisasi Interaktif<br>
+    <em>Valuasi Massal Tanah</em><br>
+    di Kecamatan Gresik
+  </h1>
+
+  <p class="hero-sub">
+    Sistem pemetaan nilai tanah berbasis data lapangan 2025 — membandingkan NJOP 
+    dengan nilai pasar nyata di 18 kelurahan Kecamatan Gresik, Jawa Timur.
+  </p>
+
+  <div class="hero-btns">
+    <a href="peta.html" class="btn btn-hero-primary">Jelajahi WebGIS</a>
+    <a href="#tentang" class="btn btn-hero-sec">Pelajari Lebih Lanjut</a>
+  </div>
+
+  <div class="hero-stats reveal">
+    <div class="hstat">
+      <div class="hstat-num" data-target="74">0</div>
+      <div class="hstat-label">Titik Sampel</div>
+    </div>
+    <div class="hstat-div"></div>
+    <div class="hstat">
+      <div class="hstat-num" data-target="18">0</div>
+      <div class="hstat-label">Kelurahan</div>
+    </div>
+    <div class="hstat-div"></div>
+    <div class="hstat">
+      <div class="hstat-num"><span data-target="145">0</span>%</div>
+      <div class="hstat-label">Rata-rata Selisih NJOP</div>
+    </div>
+    <div class="hstat-div"></div>
+    <div class="hstat">
+      <div class="hstat-num" id="spearman">0,74</div>
+      <div class="hstat-label">Korelasi Spearman</div>
+    </div>
+  </div>
+
+  <div class="hero-scroll-hint">
+    <span>Scroll untuk menjelajahi</span>
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 9l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+</section>
+
+<!-- ═══ TENTANG ═══════════════════════════════════════════ -->
+<section id="tentang">
+  <div class="container">
+    <div class="section-label">Lokasi Studi</div>
+    <h2 class="section-title reveal">Tentang Gresik</h2>
+
+    <div class="about-top reveal">
+      <div class="about-body">
+        <p>
+          <strong>Lokasi yang digunakan pada tugas ini berada di Kecamatan Gresik, 
+            Kota Gresik, Provinsi Jawa Timur, Indonesia.</strong> Secara geografis, wilayah studi terletak 
+            pada kisaran koordinat 7°08'–7°12' Lintang Selatan dan 112°37'–112°40' Bujur Timur. Kecamatan Gresik 
+            merupakan kawasan perkotaan sekaligus pusat pemerintahan dan aktivitas ekonomi Kabupaten Gresik yang berbatasan langsung dengan wilayah pesisir Selat Madura. 
+        </p>
+      </div>
+
+      <div class="about-map">
+        <div class="map-frame">
+          <img src="/images/lokasi.jpg" alt="Peta Lokasi Studi — Kecamatan Gresik" />
+          <div class="map-caption">📍 Kecamatan Gresik, Kabupaten Gresik, Jawa Timur</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="kel-intro reveal">
+      <div class="section-label">Profil Kelurahan</div>
+      <h3 class="subsection-title">Sebaran Nilai Tanah di 18 Kelurahan</h3>
+      <p>
+        Tabel berikut merangkum hasil survei lapangan tahun 2025 yang mencakup 74 titik sampel
+        properti tersebar di 18 kelurahan Kecamatan Gresik. Setiap kelurahan dibandingkan
+        antara nilai NJOP yang berlaku saat ini dengan nilai pasar yang tercatat di lapangan,
+        sehingga terlihat seberapa jauh selisih keduanya.
+      </p>
+    </div>
+
+    <div class="table-wrap reveal">
+      <table class="kel-table">
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>Kelurahan</th>
+            <th>Jumlah Sampel</th>
+            <th>Rata-rata NJOP (Rp/m²)</th>
+            <th>Rata-rata Nilai Pasar (Rp/m²)</th>
+            <th>Selisih</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td class="kel-name">Bedilan</td><td>6</td><td>Rp 3.750.833</td><td>Rp 11.719.580</td><td class="kel-pct pct-high">+305,9%</td></tr>
+          <tr><td>2</td><td class="kel-name">Gapurosukolilo</td><td>3</td><td>Rp 4.468.333</td><td>Rp 12.598.819</td><td class="kel-pct pct-high">+192,9%</td></tr>
+          <tr><td>3</td><td class="kel-name">Karangpoh</td><td>4</td><td>Rp 6.684.500</td><td>Rp 15.253.840</td><td class="kel-pct pct-high">+190,1%</td></tr>
+          <tr><td>4</td><td class="kel-name">Karangturi</td><td>10</td><td>Rp 5.584.200</td><td>Rp 9.679.949</td><td class="kel-pct pct-mid">+93,5%</td></tr>
+          <tr><td>5</td><td class="kel-name">Kemuteran</td><td>1</td><td>Rp 3.375.000</td><td>Rp 12.886.250</td><td class="kel-pct pct-high">+281,8%</td></tr>
+          <tr><td>6</td><td class="kel-name">Kramatinggil</td><td>2</td><td>Rp 1.722.000</td><td>Rp 1.797.859</td><td class="kel-pct pct-low">+4,4%</td></tr>
+          <tr><td>7</td><td class="kel-name">Lumpur</td><td>2</td><td>Rp 7.800.000</td><td>Rp 10.172.324</td><td class="kel-pct pct-low">+31,3%</td></tr>
+          <tr><td>8</td><td class="kel-name">Ngipik</td><td>2</td><td>Rp 5.079.000</td><td>Rp 5.298.230</td><td class="kel-pct pct-low">+5,0%</td></tr>
+          <tr><td>9</td><td class="kel-name">Pekauman</td><td>3</td><td>Rp 6.601.667</td><td>Rp 12.475.802</td><td class="kel-pct pct-mid">+86,5%</td></tr>
+          <tr><td>10</td><td class="kel-name">Pulopancikan</td><td>1</td><td>Rp 4.155.000</td><td>Rp 7.438.857</td><td class="kel-pct pct-mid">+79,0%</td></tr>
+          <tr><td>11</td><td class="kel-name">Sidokumpul</td><td>20</td><td>Rp 4.591.650</td><td>Rp 9.596.329</td><td class="kel-pct pct-high">+186,4%</td></tr>
+          <tr><td>12</td><td class="kel-name">Sidorukun</td><td>6</td><td>Rp 2.095.500</td><td>Rp 5.503.151</td><td class="kel-pct pct-high">+167,5%</td></tr>
+          <tr><td>13</td><td class="kel-name">Sukodono</td><td>1</td><td>Rp 8.145.000</td><td>Rp 8.677.000</td><td class="kel-pct pct-low">+6,5%</td></tr>
+          <tr><td>14</td><td class="kel-name">Sukorame</td><td>5</td><td>Rp 5.891.400</td><td>Rp 9.207.686</td><td class="kel-pct pct-mid">+111,2%</td></tr>
+          <tr><td>15</td><td class="kel-name">Tlogobendung</td><td>1</td><td>Rp 6.805.000</td><td>Rp 10.784.762</td><td class="kel-pct pct-mid">+58,5%</td></tr>
+          <tr><td>16</td><td class="kel-name">Tlogopatut</td><td>3</td><td>Rp 8.918.000</td><td>Rp 17.102.425</td><td class="kel-pct pct-mid">+87,7%</td></tr>
+          <tr><td>17</td><td class="kel-name">Tlogopojok</td><td>1</td><td>Rp 7.455.000</td><td>Rp 9.411.111</td><td class="kel-pct pct-low">+26,2%</td></tr>
+          <tr><td>18</td><td class="kel-name">Trate</td><td>3</td><td>Rp 4.132.333</td><td>Rp 8.649.534</td><td class="kel-pct pct-mid">+82,4%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-note">
+      Angka di atas merupakan rata-rata dari titik sampel pada masing-masing kelurahan, dihitung
+      dari hasil survei lapangan 2025.
+    </p>
+  </div>
+</section>
+
+<!-- ═══ DASHBOARD ══════════════════════════════════════════ -->
+<section id="dashboard">
+  <div class="container">
+    <div class="section-label">Dashboard Analitik</div>
+    <h2 class="section-title reveal">Dashboard Analitik</h2>
+    <p class="section-sub reveal">
+      Hasil olahan 74 titik sampel dari survei lapangan 2025 di 18 kelurahan, dipadukan dengan
+      data zona NJOP dari BAPPEDA Kabupaten Gresik.
+    </p>
+
+    <div class="stats-row reveal" style="margin:48px auto 0">
+      <div class="stat-item">
+        <div class="stat-num" data-target="74">0</div>
+        <div class="stat-label">Titik Sampel Survei 2025</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num" data-target="18">0</div>
+        <div class="stat-label">Kelurahan Tersurvei</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num"><span data-target="145">0</span>%</div>
+        <div class="stat-label">Rata-rata Selisih NJOP terhadap Nilai Pasar</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num" id="spearman">0,74</div>
+        <div class="stat-label">Korelasi NJOP &amp; Nilai Pasar (Spearman)</div>
+      </div>
+    </div>
+
+    <div class="models reveal" style="margin-top:40px">
+      <div class="mcard">
+        <div class="mcard-tag">Eksplorasi Data</div>
+        <h3>Variabel Apa yang Paling Berpengaruh?</h3>
+        <div class="r2">r = 0,65</div>
+        <p>
+          Dari tiga variabel yang diuji terhadap nilai pasar, NJOP menunjukkan hubungan paling
+          kuat, jauh di atas pengaruh jarak ke Pasar Gresik maupun Jalan Sudirman.
+        </p>
+        <div class="feat-bar" style="margin-top:16px">
+          <div class="feat-row">
+            <span class="feat-label">NJOP</span>
+            <div class="feat-track"><div class="feat-fill" style="width:65%"></div></div>
+            <span class="feat-pct">65%</span>
+          </div>
+          <div class="feat-row">
+            <span class="feat-label">Jarak Pasar Gresik</span>
+            <div class="feat-track"><div class="feat-fill" style="width:18%"></div></div>
+            <span class="feat-pct">18%</span>
+          </div>
+          <div class="feat-row">
+            <span class="feat-label">Jarak Jl. Sudirman</span>
+            <div class="feat-track"><div class="feat-fill" style="width:9%"></div></div>
+            <span class="feat-pct">9%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="mcard">
+        <div class="mcard-tag">Model Regresi Global</div>
+        <h3>OLS — Satu Persamaan untuk Semua</h3>
+        <div class="r2">R² = 0,43</div>
+        <p>
+          Ordinary Least Squares mencari satu persamaan tunggal yang menjelaskan hubungan
+          antara nilai pasar dengan NJOP serta jarak terhadap dua pusat aktivitas, dan
+          berlaku sama untuk seluruh titik sampel di Kecamatan Gresik.
+        </p>
+        <p style="margin-top:8px;font-size:.78rem">
+          Variabel: NJOP, jarak ke Pasar Gresik, jarak ke Jl. Sudirman
+        </p>
+      </div>
+
+      <div class="mcard">
+        <div class="mcard-tag">Model Regresi Lokal</div>
+        <h3>GWR — Hubungan yang Berubah per Lokasi</h3>
+        <p>
+          Geographically Weighted Regression menghitung ulang hubungan antar variabel untuk
+          setiap titik sampel berdasarkan lokasi di sekitarnya. Hasilnya, pengaruh NJOP
+          terhadap nilai pasar bisa berbeda di tiap kelurahan.
+        </p>
+        <p style="margin-top:8px;font-size:.78rem">
+          Setiap titik memiliki nilai R² lokalnya sendiri, bukan satu nilai global
+        </p>
+      </div>
+
+      <div class="mcard">
+        <div class="mcard-tag">Model Multi Kriteria</div>
+        <h3>AHP — Menggabungkan Beberapa Pertimbangan</h3>
+        <p>
+          Analytical Hierarchy Process digunakan untuk menyusun skor zonasi nilai tanah
+          dengan mempertimbangkan beberapa kriteria sekaligus, seperti zona NJOP, jenis
+          properti, dan kedekatan terhadap pusat aktivitas ekonomi.
+        </p>
+        <p style="margin-top:8px;font-size:.78rem">
+          Kriteria utama: zona NJOP, jenis properti, jarak ke pusat aktivitas
+        </p>
+      </div>
+
+      <div class="mcard" style="grid-column: 1 / -1">
+        <div class="mcard-tag">Sorotan Kelurahan</div>
+        <h3>Lima Kelurahan dengan Selisih NJOP Terbesar</h3>
+        <div class="feat-bar" style="margin-top:16px">
+          <div class="feat-row">
+            <span class="feat-label">Bedilan</span>
+            <div class="feat-track"><div class="feat-fill" style="width:100%"></div></div>
+            <span class="feat-pct">306%</span>
+          </div>
+          <div class="feat-row">
+            <span class="feat-label">Kemuteran</span>
+            <div class="feat-track"><div class="feat-fill" style="width:92%"></div></div>
+            <span class="feat-pct">282%</span>
+          </div>
+          <div class="feat-row">
+            <span class="feat-label">Gapurosukolilo</span>
+            <div class="feat-track"><div class="feat-fill" style="width:63%"></div></div>
+            <span class="feat-pct">193%</span>
+          </div>
+          <div class="feat-row">
+            <span class="feat-label">Karangpoh</span>
+            <div class="feat-track"><div class="feat-fill" style="width:62%"></div></div>
+            <span class="feat-pct">190%</span>
+          </div>
+          <div class="feat-row">
+            <span class="feat-label">Sidokumpul</span>
+            <div class="feat-track"><div class="feat-fill" style="width:61%"></div></div>
+            <span class="feat-pct">186%</span>
+          </div>
+        </div>
+        <p style="margin-top:16px">
+          Kelima kelurahan ini memiliki selisih antara nilai pasar dan NJOP yang jauh di atas
+          rata-rata kecamatan, menandakan area yang paling membutuhkan peninjauan ulang zona NJOP.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ STORY ══════════════════════════════════════════════ -->
+<section id="story">
+  <div class="container">
+    <div class="section-label">Story Mapping</div>
+    <h2 class="section-title reveal">Cerita di Balik Angka</h2>
+    <p class="section-sub reveal">
+      Enam babak yang mengungkap mengapa NJOP dan harga tanah nyata di Gresik bisa berbeda hingga tiga kali lipat — dan model mana yang paling mampu menangkap kesenjangan itu.
+    </p>
+  </div>
+
+  <!-- ── SCROLLYTELLING LAYOUT ── -->
+  <div class="story-shell">
+
+    <!-- LEFT: sticky chart panel -->
+    <div class="story-sticky">
+      <div class="story-chart-card">
+        <div class="story-chart-meta">
+          <span class="story-chart-tag" id="storyChartTag">Babak 1 · Latar Belakang</span>
+          <h3 class="story-chart-title" id="storyChartTitle">Rata-Rata NJOP vs Nilai Pasar</h3>
+        </div>
+        <div class="story-chart-wrap" id="storyChartWrap">
+          <canvas id="storyChart"></canvas>
+        </div>
+        <p class="story-chart-note" id="storyChartNote">Rata-rata dari 74 titik sampel survei 2025.</p>
+      </div>
+      <!-- dot nav -->
+      <div class="story-dots">
+        <button class="story-dot active" data-dot="1" title="Babak 1"></button>
+        <button class="story-dot" data-dot="2" title="Babak 2"></button>
+        <button class="story-dot" data-dot="3" title="Babak 3"></button>
+        <button class="story-dot" data-dot="4" title="Babak 4"></button>
+        <button class="story-dot" data-dot="5" title="Babak 5"></button>
+        <button class="story-dot" data-dot="6" title="Babak 6"></button>
+      </div>
+    </div>
+
+    <!-- RIGHT: scroll steps -->
+    <div class="story-steps">
+
+      <div class="story-step active" data-step="1">
+        <div class="story-step-num">01</div>
+        <div class="story-step-tag">Latar Belakang</div>
+        <h3>Ketika Angka di Kertas Tak Lagi Sama dengan Harga di Lapangan</h3>
+        <p>
+          NJOP yang ditetapkan pemerintah seharusnya mencerminkan nilai pasar tanah. 
+          Namun di Kecamatan Gresik — kawasan perkotaan yang terus berkembang — 
+          rata-rata nilai pasar mencapai <strong>Rp 9,94 juta/m²</strong>, 
+          hampir dua kali lipat rata-rata NJOP sebesar <strong>Rp 5,01 juta/m²</strong>.
+        </p>
+        <p>
+          Selisih rata-rata ini mencapai <strong>145%</strong> — sebuah sinyal bahwa 
+          zona NJOP yang berlaku sudah tidak lagi merepresentasikan kondisi pasar tanah yang sesungguhnya.
+        </p>
+        <div class="story-pill-row">
+          <span class="story-pill">74 Titik Sampel</span>
+          <span class="story-pill">Survei 2025</span>
+          <span class="story-pill">18 Kelurahan</span>
+        </div>
+      </div>
+
+      <div class="story-step" data-step="2">
+        <div class="story-step-num">02</div>
+        <div class="story-step-tag">Profil Wilayah</div>
+        <h3>Mengenal Kecamatan Gresik sebagai Lokasi Studi</h3>
+        <p>
+          Kecamatan Gresik adalah pusat pemerintahan dan jantung ekonomi Kabupaten Gresik, 
+          berbatasan langsung dengan pesisir Selat Madura. Dari 18 kelurahan yang disurvei, 
+          <strong>Sidokumpul</strong> menyumbang 20 dari 74 titik sampel — kelurahan paling padat 
+          aktivitas komersialnya di wilayah ini.
+        </p>
+        <p>
+          Keberagaman karakter antar kelurahan — dari kawasan perdagangan padat di pusat kota 
+          hingga area permukiman di pinggiran — inilah yang membuat pendekatan model spasial 
+          menjadi sangat relevan.
+        </p>
+        <div class="story-pill-row">
+          <span class="story-pill">Sidokumpul: 27% Sampel</span>
+          <span class="story-pill">Pesisir Selat Madura</span>
+        </div>
+      </div>
+
+      <div class="story-step" data-step="3">
+        <div class="story-step-num">03</div>
+        <div class="story-step-tag">Sumber Data</div>
+        <h3>Seberapa Jauh Selisih NJOP dan Nilai Pasar Tiap Kelurahan?</h3>
+        <p>
+          Tidak semua kelurahan sama jauhnya dari nilai pasar. 
+          <strong>Bedilan</strong> mencatat selisih paling ekstrem: nilai pasar rata-ratanya 
+          mencapai <strong>+305,9%</strong> di atas NJOP. Sebaliknya, 
+          <strong>Kramatinggil</strong> hanya selisih <strong>4,4%</strong>.
+        </p>
+        <p>
+          Pola ini membuktikan bahwa satu model global tidak cukup — 
+          setiap kelurahan punya dinamika harga tanahnya sendiri yang harus dibaca secara lokal.
+        </p>
+        <div class="story-pill-row">
+          <span class="story-pill story-pill-hot">Bedilan +305,9%</span>
+          <span class="story-pill">Kramatinggil +4,4%</span>
+        </div>
+      </div>
+
+      <div class="story-step" data-step="4">
+        <div class="story-step-num">04</div>
+        <div class="story-step-tag">OLS vs GWR</div>
+        <h3>Dua Cara Membaca Pola Harga Tanah</h3>
+        <p>
+          <strong>OLS</strong> (Ordinary Least Squares) mencari satu persamaan tunggal untuk 
+          seluruh kecamatan. Hasilnya global dan mudah diinterpretasi, tapi "memaksakan" 
+          satu pola untuk semua kelurahan — dengan R² global sebesar <strong>0,43</strong>.
+        </p>
+        <p>
+          <strong>GWR</strong> (Geographically Weighted Regression) menghitung ulang hubungan 
+          antar variabel di setiap titik berdasarkan tetangga terdekatnya. 
+          Residual GWR lebih merata — menandakan model jauh lebih cocok secara spasial.
+        </p>
+        <div class="story-pill-row">
+          <span class="story-pill">OLS R² = 0,43</span>
+          <span class="story-pill story-pill-hot">GWR Local R² rata-rata 0,655</span>
+        </div>
+      </div>
+
+      <div class="story-step" data-step="5">
+        <div class="story-step-num">05</div>
+        <div class="story-step-tag">AHP</div>
+        <h3>AHP: Menggabungkan Banyak Pertimbangan dalam Satu Skor</h3>
+        <p>
+          Analytical Hierarchy Process (AHP) digunakan untuk menyusun skor zonasi nilai tanah 
+          dengan mempertimbangkan beberapa kriteria sekaligus. 
+          <strong>Pasar/Perdagangan</strong> dan <strong>Jalan Utama</strong> masing-masing 
+          menyumbang bobot <strong>25%</strong> — paling dominan dalam menentukan nilai lahan.
+        </p>
+        <p>
+          Nilai Consistency Ratio (CR) = <strong>0,0066</strong>, jauh di bawah batas 0,1 — 
+          artinya matriks perbandingan berpasangan ini konsisten dan dapat dipercaya.
+        </p>
+        <div class="story-pill-row">
+          <span class="story-pill">CR = 0,0066 ✓ Konsisten</span>
+          <span class="story-pill">6 Kriteria</span>
+        </div>
+      </div>
+
+      <div class="story-step" data-step="6">
+        <div class="story-step-num">06</div>
+        <div class="story-step-tag">Kesimpulan</div>
+        <h3>GWR Lebih Unggul — Tapi Tidak di Semua Tempat</h3>
+        <p>
+          Local R² GWR bervariasi dari <strong>0,373</strong> (Ngipik) hingga 
+          <strong>0,728</strong> (Sidorukun). Rata-rata <strong>0,655</strong> — jauh 
+          di atas R² global OLS (0,43). Ini membuktikan bahwa pola harga tanah di Gresik 
+          bersifat <em>spasial heterogen</em>.
+        </p>
+        <p>
+          Namun Ngipik dan Sukorame menunjukkan Local R² lebih rendah — 
+          mengindikasikan ada variabel lain yang belum tertangkap di area tersebut, 
+          seperti kondisi infrastruktur atau historis penggunaan lahan.
+        </p>
+        <div class="story-pill-row">
+          <span class="story-pill story-pill-hot">GWR Direkomendasikan</span>
+          <span class="story-pill">Sidorukun R²=0,728</span>
+          <span class="story-pill">Ngipik R²=0,373</span>
+        </div>
+      </div>
+
+    </div><!-- /story-steps -->
+  </div><!-- /story-shell -->
+</section>
+
+<!-- ═══ GLOSSARY ══════════════════════════════════════════ -->
+<section id="glossary">
+  <div class="container">
+    <div class="section-label">Istilah Penting</div>
+    <h2 class="section-title reveal">Glossary</h2>
+    <p class="section-sub reveal">
+      Beberapa istilah berikut sering muncul di Dashboard dan Story Mapping.
+    </p>
+
+    <div class="glossary-grid reveal">
+      <div class="gcard">
+        <div class="gcard-term">NJOP <span class="gcard-abbr">Nilai Jual Objek Pajak</span></div>
+        <p>Nilai yang ditetapkan pemerintah sebagai dasar pengenaan Pajak Bumi dan Bangunan.</p>
+      </div>
+      <div class="gcard">
+        <div class="gcard-term">Nilai Pasar</div>
+        <p>Harga transaksi yang berlaku di lapangan, mencerminkan kondisi permintaan dan penawaran tanah.</p>
+      </div>
+      <div class="gcard">
+        <div class="gcard-term">Zona NJOP</div>
+        <p>Pembagian wilayah ke dalam kode tertentu (AA, AB, AC) sebagai acuan penetapan NJOP.</p>
+      </div>
+      <div class="gcard">
+        <div class="gcard-term">OLS <span class="gcard-abbr">Ordinary Least Squares</span></div>
+        <p>Metode regresi linear yang mencari satu persamaan hubungan terbaik untuk seluruh wilayah studi.</p>
+      </div>
+      <div class="gcard">
+        <div class="gcard-term">GWR <span class="gcard-abbr">Geographically Weighted Regression</span></div>
+        <p>Metode regresi yang menghitung hubungan antar variabel secara terpisah untuk setiap lokasi.</p>
+      </div>
+      <div class="gcard">
+        <div class="gcard-term">AHP <span class="gcard-abbr">Analytical Hierarchy Process</span></div>
+        <p>Metode pengambilan keputusan multi kriteria yang menyusun bobot untuk menghasilkan skor gabungan.</p>
+      </div>
+      <div class="gcard">
+        <div class="gcard-term">R² <span class="gcard-abbr">Koefisien Determinasi</span></div>
+        <p>Angka antara 0 dan 1 yang menunjukkan seberapa besar variasi nilai dapat dijelaskan oleh model.</p>
+      </div>
+      <div class="gcard">
+        <div class="gcard-term">Korelasi Spearman</div>
+        <p>Ukuran hubungan antara dua variabel berdasarkan urutan datanya, cocok untuk data non-normal.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ TIM ════════════════════════════════════════════════ -->
+<section id="tim">
+  <div class="container" style="text-align:center">
+    <div class="section-label">Kelompok 2</div>
+    <h2 class="section-title reveal">Tim Kami</h2>
+    <p class="section-sub reveal" style="margin:0 auto">
+      Penilaian Tanah dan Properti
+    </p>
+
+    <div class="team-grid reveal">
+      <div class="tcard">
+        <div class="avatar"><img src="/images/del.jpeg" alt="Adella"></div>
+        <h4>Adella Faizah Rihaadatul Aisy</h4>
+        <p>5016231010</p>
+      </div>
+      <div class="tcard">
+        <div class="avatar"><img src="/images/ris.jpeg" alt="Nariswari"></div>
+        <h4>Nariswari Nasywa Maulida</h4>
+        <p>5016231108</p>
+      </div>
+      <div class="tcard">
+        <div class="avatar"><img src="/images/rev.JPG" alt="Revalina"></div>
+        <h4>Revalina Santosa</h4>
+        <p>5016231112</p>
+      </div>
+      <div class="tcard">
+        <div class="avatar"><img src="/images/int.jpeg" alt="Intan"></div>
+        <h4>Intan Nur Fadhilla Sari</h4>
+        <p>5016231116</p>
+      </div>
+      <div class="tcard">
+        <div class="avatar"><img src="/images/rin.jpeg" alt="Azarine"></div>
+        <h4>Azarine Bryna Gianina</h4>
+        <p>5016231121</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ FOOTER ════════════════════════════════════════════ -->
+<footer>
+  <div class="footer-bottom">
+    <span>© 2026 CaseBased 2 — Kelompok 2 · Penilaian Tanah dan Properti · Kecamatan Gresik</span>
+  </div>
+</footer>
+
+<script src="main.js"></script>
+</body>
+</html>

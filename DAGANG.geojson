@@ -1,0 +1,4 @@
+{
+  "type" : "FeatureCollection",
+  "features" : [{"type":"Feature","id":1,"geometry":{"type":"Point","coordinates":[112.65114459562082,-7.152070155264072]},"properties":{"OBJECTID":1,"NAMOBJ":" ","FCODE":"GB01060020","REMARK":"Pusat Bisnis dan Perdagangan Lainnya","METADATA":"RBI2500020221231PROVINSIJAWATIMUR","SRS_ID":"4236","FGSUSH":0,"SRNPDG":0}}]
+}

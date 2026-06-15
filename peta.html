@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>WebGIS · Pemodelan Nilai Tanah Kecamatan Gresik</title>
+
+  <!-- Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Leaflet Heat -->
+  <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+  <!-- Fonts (sama kayak index) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet"/>
+
+  <style>
+    /* ── TOKENS (mirror style.css) ─────────────────── */
+    :root {
+      --rose-50:#fff1f2;--rose-100:#ffe4e6;--rose-200:#fecdd3;
+      --rose-300:#fda4af;--rose-400:#fb7185;--rose-500:#f43f5e;
+      --rose-600:#e11d48;
+      --blush:#fdf2f4;--petal:#fce7eb;--mauve:#c2637a;
+      --deep:#7c2d42;--ink:#1e0a10;--mist:#6b4a52;
+      --white:#ffffff;--card-bg:#fff8f9;--border:#fad0d8;
+      --font-display:'Lora',Georgia,serif;
+      --font-body:'Plus Jakarta Sans',system-ui,sans-serif;
+      --shadow-sm:0 2px 12px rgba(194,99,122,.10);
+      --shadow-md:0 6px 32px rgba(194,99,122,.14);
+    }
+    *{box-sizing:border-box;margin:0;padding:0;}
+    html,body{height:100%;font-family:var(--font-body);background:var(--blush);color:var(--ink);}
+
+    /* ── NAV ─────────────────────────────────────────── */
+    nav{
+      position:fixed;top:0;left:0;right:0;z-index:2000;
+      background:rgba(253,242,244,.92);
+      backdrop-filter:blur(18px);
+      border-bottom:1px solid var(--border);
+      height:60px;display:flex;align-items:center;
+    }
+    .nav-inner{
+      max-width:100%;padding:0 24px;
+      display:flex;align-items:center;gap:16px;width:100%;
+    }
+    .nav-logo{
+      font-family:var(--font-display);font-size:1.1rem;font-weight:600;
+      color:var(--mauve);letter-spacing:-.02em;margin-right:auto;
+      text-decoration:none;
+    }
+    .nav-logo span{font-style:italic;}
+    .nav-back{
+      display:inline-flex;align-items:center;gap:6px;
+      font-size:.82rem;font-weight:500;color:var(--mist);
+      border:1.5px solid var(--border);border-radius:50px;
+      padding:5px 14px;transition:all .2s;text-decoration:none;
+    }
+    .nav-back:hover{background:var(--petal);color:var(--mauve);}
+
+    /* ── TOOLBAR ─────────────────────────────────────── */
+    .toolbar{
+      position:fixed;top:60px;left:0;right:0;z-index:1500;
+      background:var(--white);border-bottom:1px solid var(--border);
+      padding:8px 16px;display:flex;align-items:center;gap:8px;
+      flex-wrap:wrap;
+      box-shadow:var(--shadow-sm);
+    }
+    .tb-label{
+      font-size:10px;font-weight:700;text-transform:uppercase;
+      letter-spacing:.08em;color:var(--mist);white-space:nowrap;
+    }
+    .tb-sep{width:1px;height:20px;background:var(--border);margin:0 4px;}
+
+    /* Toggle button group */
+    .btn-group{display:flex;gap:3px;}
+    .tgl{
+      border:1.5px solid var(--border);background:var(--white);
+      border-radius:8px;padding:5px 12px;font-size:11px;
+      font-family:var(--font-body);cursor:pointer;color:var(--mist);
+      font-weight:500;transition:all .15s;white-space:nowrap;
+    }
+    .tgl:hover{background:var(--petal);}
+    .tgl.on{background:var(--mauve);border-color:var(--mauve);color:white;}
+
+    /* filter chips */
+    .chip{
+      border:1.5px solid var(--border);background:var(--white);
+      border-radius:20px;padding:4px 11px;font-size:11px;
+      font-family:var(--font-body);cursor:pointer;color:var(--mist);
+      font-weight:500;transition:all .15s;
+    }
+    .chip:hover{background:var(--petal);}
+    .chip.on{background:var(--mauve);border-color:var(--mauve);color:white;}
+
+    /* search */
+    .srch-wrap{position:relative;margin-left:auto;}
+    .srch-wrap input{
+      border:1.5px solid var(--border);border-radius:20px;
+      padding:5px 14px 5px 28px;font-size:11px;
+      font-family:var(--font-body);outline:none;
+      width:170px;background:var(--blush);
+    }
+    .srch-wrap input:focus{border-color:var(--mauve);}
+    .srch-icon{position:absolute;left:9px;top:50%;transform:translateY(-50%);font-size:12px;pointer-events:none;}
+    .reset-btn{
+      border:none;background:transparent;color:var(--mist);
+      font-size:11px;cursor:pointer;padding:4px 8px;border-radius:8px;
+      font-family:var(--font-body);
+    }
+    .reset-btn:hover{background:var(--petal);color:var(--mauve);}
+
+    /* ── LAYOUT ──────────────────────────────────────── */
+    .app{display:flex;height:100vh;padding-top:108px;} /* nav60 + toolbar48 */
+
+    /* ── SIDEBAR ─────────────────────────────────────── */
+    .sidebar{
+      width:280px;background:var(--white);
+      border-right:1px solid var(--border);
+      display:flex;flex-direction:column;
+      overflow:hidden;flex-shrink:0;
+      box-shadow:2px 0 16px rgba(194,99,122,.06);
+    }
+    .stabs{display:flex;border-bottom:1px solid var(--border);background:var(--blush);}
+    .stab{
+      flex:1;border:none;background:transparent;
+      padding:10px 6px;font-family:var(--font-body);
+      font-size:11px;font-weight:600;color:var(--mist);
+      cursor:pointer;transition:all .2s;letter-spacing:.02em;
+    }
+    .stab.active{color:var(--mauve);border-bottom:2px solid var(--mauve);background:var(--white);}
+    .tab-content{flex:1;overflow-y:auto;padding:14px;}
+    .tab-panel{display:none;}
+    .tab-panel.active{display:block;}
+
+    /* layer group */
+    .lgroup{margin-bottom:16px;}
+    .lgroup-title{
+      font-size:9px;font-weight:700;letter-spacing:.1em;
+      text-transform:uppercase;color:var(--mauve);
+      margin-bottom:6px;padding-bottom:4px;
+      border-bottom:1px solid var(--border);
+    }
+    .litem{
+      display:flex;align-items:center;gap:8px;
+      padding:6px 8px;border-radius:8px;cursor:pointer;
+      transition:background .15s;margin-bottom:2px;
+    }
+    .litem:hover{background:var(--blush);}
+    .litem input[type=checkbox]{accent-color:var(--mauve);width:14px;height:14px;cursor:pointer;}
+    .litem input[type=radio]{accent-color:var(--mauve);cursor:pointer;}
+    .litem label{font-size:12px;cursor:pointer;flex:1;color:var(--ink);}
+    .ldot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+    .lrect{width:13px;height:9px;border-radius:2px;flex-shrink:0;}
+    .oprow{display:flex;align-items:center;gap:8px;padding:3px 8px 7px 30px;}
+    .oprow label{font-size:10px;color:var(--mist);}
+    input[type=range]{-webkit-appearance:none;height:3px;background:var(--rose-200);border-radius:2px;outline:none;flex:1;}
+    input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;background:var(--mauve);border-radius:50%;cursor:pointer;}
+
+    /* choropleth mode toggle */
+    .choro-tabs{display:flex;gap:4px;margin-bottom:8px;}
+    .ctab{
+      flex:1;border:1.5px solid var(--border);background:var(--white);
+      border-radius:8px;padding:5px 4px;font-size:10px;
+      font-family:var(--font-body);cursor:pointer;color:var(--mist);
+      font-weight:600;transition:all .15s;text-align:center;
+    }
+    .ctab.active{background:var(--mauve);border-color:var(--mauve);color:white;}
+
+    /* legend */
+    .leg-block{margin-bottom:14px;}
+    .leg-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mauve);margin-bottom:7px;}
+    .leg-item{display:flex;align-items:center;gap:7px;margin-bottom:4px;font-size:11px;color:var(--ink);}
+    .leg-swatch{width:16px;height:12px;border-radius:2px;flex-shrink:0;}
+
+    /* stats */
+    .scard{
+      background:linear-gradient(135deg,var(--blush),var(--white));
+      border:1px solid var(--border);border-radius:10px;
+      padding:12px 14px;margin-bottom:8px;
+    }
+    .scard .slabel{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mist);margin-bottom:5px;}
+    .scard .sval{font-family:var(--font-display);font-size:20px;color:var(--mauve);line-height:1;}
+    .scard .ssub{font-size:10px;color:var(--mist);margin-top:2px;}
+    .mrow{display:flex;justify-content:space-between;font-size:11px;padding:3px 0;border-bottom:1px solid var(--border);}
+    .mrow:last-child{border:none;}
+    .mlbl{color:var(--mist);}
+    .mval{font-weight:700;color:var(--ink);}
+    .mval.hi{color:var(--mauve);}
+    .mini-table{background:var(--blush);border-radius:9px;padding:10px 12px;margin-top:8px;}
+    .mini-table h4{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mauve);margin-bottom:8px;}
+
+    /* ── MAP ─────────────────────────────────────────── */
+    .map-wrap{flex:1;position:relative;overflow:hidden;}
+    #map{width:100%;height:100%;}
+    .leaflet-control-zoom a{color:var(--mauve)!important;border-color:var(--border)!important;}
+    .leaflet-control-zoom a:hover{background:var(--blush)!important;}
+
+    /* coord badge */
+    .coord-badge{
+      position:absolute;top:12px;right:12px;
+      background:var(--white);border-radius:10px;
+      padding:9px 13px;box-shadow:var(--shadow-md);
+      font-size:11px;z-index:900;border:1px solid var(--border);
+    }
+    .coord-badge strong{display:block;font-size:10px;text-transform:uppercase;
+      letter-spacing:.06em;color:var(--mauve);margin-bottom:3px;}
+
+    /* heatmap slider panel */
+    .heat-ctrl{
+      position:absolute;bottom:48px;right:12px;
+      background:var(--white);border-radius:10px;
+      padding:10px 14px;box-shadow:var(--shadow-md);
+      z-index:900;border:1px solid var(--border);width:170px;display:none;
+    }
+    .heat-ctrl.show{display:block;}
+    .heat-ctrl .hl{font-size:10px;color:var(--mist);font-weight:700;text-transform:uppercase;letter-spacing:.06em;}
+    .heat-ctrl .hv{font-size:13px;font-weight:700;color:var(--mauve);float:right;}
+
+    /* popup */
+    .leaflet-popup-content-wrapper{border-radius:12px!important;box-shadow:var(--shadow-md)!important;border:1px solid var(--border)!important;}
+    .leaflet-popup-tip{background:var(--white)!important;}
+    .pu h3{font-family:var(--font-display);font-size:14px;color:var(--deep);margin-bottom:7px;}
+    .pu table{width:100%;font-size:11px;}
+    .pu td{padding:2px 5px 2px 0;}
+    .pu td:first-child{color:var(--mist);}
+    .pu td:last-child{font-weight:700;color:var(--ink);}
+    .vbadge{display:inline-block;border-radius:20px;padding:2px 10px;font-size:10px;font-weight:700;margin-top:5px;}
+    .bA{background:#d8f3dc;color:#2d6a4f;}
+    .bB{background:#d5f0e3;color:#40916c;}
+    .bC{background:#fef3c7;color:#92400e;}
+    .bD{background:#ffe8cc;color:#c05621;}
+    .bE{background:#fee2e2;color:#b91c1c;}
+
+    /* status bar */
+    .statusbar{
+      position:fixed;bottom:0;left:0;right:0;z-index:1500;
+      background:var(--deep);color:rgba(255,255,255,.75);
+      font-size:10px;padding:5px 20px;display:flex;gap:20px;
+    }
+    .statusbar span{display:flex;align-items:center;gap:4px;}
+    .sdot{width:6px;height:6px;border-radius:50%;background:#6ee7b7;}
+
+    ::-webkit-scrollbar{width:4px;}
+    ::-webkit-scrollbar-track{background:transparent;}
+    ::-webkit-scrollbar-thumb{background:var(--rose-200);border-radius:3px;}
+
+    @keyframes fadeUp{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+    .leaflet-popup{animation:fadeUp .2s ease;}
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <a class="nav-logo" href="index.html">CaseBased <span>2</span></a>
+    <a class="nav-back" href="index.html">← Kembali ke Beranda</a>
+  </div>
+</nav>
+
+<!-- TOOLBAR -->
+<div class="toolbar">
+  <!-- Choropleth model -->
+  <span class="tb-label">Model:</span>
+  <div class="btn-group">
+    <button class="tgl on" id="btn-ahp" onclick="switchChoro('ahp',this)">AHP</button>
+    <button class="tgl"    id="btn-ols" onclick="switchChoro('ols',this)">OLS</button>
+    <button class="tgl"    id="btn-gwr" onclick="switchChoro('gwr',this)">GWR</button>
+  </div>
+
+  <div class="tb-sep"></div>
+
+  <!-- Kelas filter -->
+  <span class="tb-label">Kelas:</span>
+  <button class="chip on"  onclick="filterKelas('all',this)">Semua</button>
+  <button class="chip" style="border-color:#2d6a4f;color:#2d6a4f;" onclick="filterKelas('A',this)">A</button>
+  <button class="chip" style="border-color:#40916c;color:#40916c;" onclick="filterKelas('B',this)">B</button>
+  <button class="chip" style="border-color:#d4a017;color:#d4a017;" onclick="filterKelas('C',this)">C</button>
+  <button class="chip" style="border-color:#c05621;color:#c05621;" onclick="filterKelas('D',this)">D</button>
+  <button class="chip" style="border-color:#b91c1c;color:#b91c1c;" onclick="filterKelas('E',this)">E</button>
+
+  <div class="tb-sep"></div>
+
+  <!-- Kelurahan -->
+  <span class="tb-label">Kelurahan:</span>
+  <select id="selKel" onchange="filterKel(this.value)"
+    style="border:1.5px solid var(--border);border-radius:20px;padding:4px 10px;
+    font-size:11px;font-family:var(--font-body);outline:none;background:var(--blush);">
+    <option value="all">Semua</option>
+  </select>
+
+  <button class="reset-btn" onclick="resetAll()">↺ Reset</button>
+
+  <div class="srch-wrap">
+    <span class="srch-icon">🔍</span>
+    <input type="text" id="srch" placeholder="Cari kelurahan / ID..." oninput="doSearch(this.value)"/>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="stabs">
+      <button class="stab active" onclick="swtab('layers',this)">Layer</button>
+      <button class="stab"        onclick="swtab('legend',this)">Legenda</button>
+      <button class="stab"        onclick="swtab('stats',this)">Statistik</button>
+    </div>
+    <div class="tab-content">
+
+      <!-- LAYERS -->
+      <div class="tab-panel active" id="tab-layers">
+
+        <div class="lgroup">
+          <div class="lgroup-title">Batas Administrasi</div>
+          <div class="litem">
+            <input type="checkbox" id="l-batas" checked onchange="toggleLayer('batas',this)"/>
+            <div class="lrect" style="background:rgba(194,99,122,.1);border:1.5px solid var(--mauve);"></div>
+            <label for="l-batas">Batas Kelurahan</label>
+          </div>
+        </div>
+
+        <div class="lgroup">
+          <div class="lgroup-title">Choropleth Nilai Tanah</div>
+          <div class="choro-tabs">
+            <button class="ctab active" onclick="switchChoro('ahp',this)" id="ctab-ahp">AHP</button>
+            <button class="ctab"        onclick="switchChoro('ols',this)" id="ctab-ols">OLS</button>
+            <button class="ctab"        onclick="switchChoro('gwr',this)" id="ctab-gwr">GWR</button>
+          </div>
+          <div class="litem">
+            <input type="checkbox" id="l-choro" checked onchange="toggleLayer('choro',this)"/>
+            <div class="lrect" style="background:linear-gradient(90deg,#2d6a4f,#f4e04a,#e63946);border-radius:2px;"></div>
+            <label for="l-choro">Tampilkan Choropleth</label>
+          </div>
+          <div class="oprow">
+            <label>Opacity</label>
+            <input type="range" min="0" max="100" value="70" oninput="setOpacity('choro',this.value)"/>
+          </div>
+        </div>
+
+        <div class="lgroup">
+          <div class="lgroup-title">Titik Sampel (74 titik)</div>
+          <div style="padding:0 8px;margin-bottom:6px;">
+            <select id="markerMode" onchange="rebuildMarkers()" style="width:100%;border:1.5px solid var(--border);border-radius:8px;padding:5px 8px;font-size:11px;font-family:var(--font-body);outline:none;background:var(--blush);">
+              <option value="jenis">Warna = Jenis Properti</option>
+              <option value="bubble">Bubble (ukuran ∝ nilai)</option>
+              <option value="kelas">Warna = Kelas Nilai</option>
+            </select>
+          </div>
+          <div class="litem">
+            <input type="checkbox" id="l-ruko" checked onchange="toggleSub('ruko',this)"/>
+            <div class="ldot" style="background:#e63946;"></div>
+            <label for="l-ruko">Ruko (30 titik)</label>
+          </div>
+          <div class="litem">
+            <input type="checkbox" id="l-rumah" checked onchange="toggleSub('rumah',this)"/>
+            <div class="ldot" style="background:#f4a261;"></div>
+            <label for="l-rumah">Rumah Tinggal (35 titik)</label>
+          </div>
+          <div class="litem">
+            <input type="checkbox" id="l-perumahan" checked onchange="toggleSub('perumahan',this)"/>
+            <div class="ldot" style="background:#457b9d;"></div>
+            <label for="l-perumahan">Rumah Perumahan (9 titik)</label>
+          </div>
+        </div>
+
+        <div class="lgroup">
+          <div class="lgroup-title">Heatmap KDE</div>
+          <div class="litem">
+            <input type="checkbox" id="l-heat" onchange="toggleHeat(this)"/>
+            <div class="lrect" style="background:linear-gradient(90deg,blue,cyan,lime,yellow,red);border-radius:2px;"></div>
+            <label for="l-heat">Heatmap Nilai Pasar</label>
+          </div>
+          <div class="oprow">
+            <label>Radius</label>
+            <input type="range" min="10" max="60" value="25" id="heatR" oninput="updateHeat(this.value)"/>
+          </div>
+          <div class="litem" style="margin-top:4px;">
+            <input type="checkbox" id="l-heat-ahp" onchange="toggleHeatModel('ahp',this)"/>
+            <div class="lrect" style="background:linear-gradient(90deg,#1a1aff,#00bcd4,#4caf50,#ffeb3b,#e53935);border-radius:2px;"></div>
+            <label for="l-heat-ahp">Heatmap Skor AHP</label>
+          </div>
+          <div class="litem">
+            <input type="checkbox" id="l-heat-ols" onchange="toggleHeatModel('ols',this)"/>
+            <div class="lrect" style="background:linear-gradient(90deg,#311b92,#7b1fa2,#e91e63,#ff9800,#ffff00);border-radius:2px;"></div>
+            <label for="l-heat-ols">Heatmap Estimasi OLS</label>
+          </div>
+          <div class="litem">
+            <input type="checkbox" id="l-heat-gwr" onchange="toggleHeatModel('gwr',this)"/>
+            <div class="lrect" style="background:linear-gradient(90deg,#004d40,#00897b,#a5d6a7,#fff176,#e53935);border-radius:2px;"></div>
+            <label for="l-heat-gwr">Heatmap Local R² GWR</label>
+          </div>
+          <div class="oprow" id="heatModelCtrl" style="display:none;">
+            <label>Radius</label>
+            <input type="range" min="10" max="60" value="30" id="heatModelR" oninput="updateHeatModel(this.value)"/>
+            <span id="hvalTxt2" style="font-size:10px;color:var(--mist);min-width:20px;">30</span>
+          </div>
+        </div>
+
+        <div class="lgroup">
+          <div class="lgroup-title">Jaringan Jalan</div>
+          <div class="litem">
+            <input type="checkbox" id="l-jalan" onchange="toggleLayer('jalan',this)"/>
+            <div class="lrect" style="background:#888;height:3px;border-radius:2px;"></div>
+            <label for="l-jalan">Jaringan Jalan</label>
+          </div>
+        </div>
+
+        <div class="lgroup">
+          <div class="lgroup-title">Buffer Aksesibilitas</div>
+          <div class="litem">
+            <input type="checkbox" id="l-buf-dagang" checked onchange="toggleLayer('buf-dagang',this)"/>
+            <div class="lrect" style="background:rgba(244,162,97,.1);border:1.5px dashed #f4a261;"></div>
+            <label for="l-buf-dagang">Buffer Pasar Gresik (25%)</label>
+          </div>
+          <div class="litem">
+            <input type="checkbox" id="l-buf-pendidikan" onchange="toggleLayer('buf-pendidikan',this)"/>
+            <div class="lrect" style="background:rgba(72,149,239,.1);border:1.5px dashed #4895ef;"></div>
+            <label for="l-buf-pendidikan">Buffer Pendidikan (20%)</label>
+          </div>
+          <div class="litem">
+            <input type="checkbox" id="l-buf-rs" onchange="toggleLayer('buf-rs',this)"/>
+            <div class="lrect" style="background:rgba(45,106,79,.1);border:1.5px dashed #2d6a4f;"></div>
+            <label for="l-buf-rs">Buffer Fasilitas Kesehatan (15%)</label>
+          </div>
+          <div class="litem">
+            <input type="checkbox" id="l-buf-ibadah" onchange="toggleLayer('buf-ibadah',this)"/>
+            <div class="lrect" style="background:rgba(157,78,221,.1);border:1.5px dashed #9d4edd;"></div>
+            <label for="l-buf-ibadah">Buffer Rumah Ibadah (10%)</label>
+          </div>
+        </div>
+
+        <div class="lgroup">
+          <div class="lgroup-title">Fasilitas Umum</div>
+          <div class="litem">
+            <input type="checkbox" id="l-dagang" onchange="toggleLayer('dagang',this)"/>
+            <div class="ldot" style="background:#f4a261;"></div>
+            <label for="l-dagang">Perdagangan / Pasar</label>
+          </div>
+          <div class="litem">
+            <input type="checkbox" id="l-ibadah" onchange="toggleLayer('ibadah',this)"/>
+            <div class="ldot" style="background:#9d4edd;"></div>
+            <label for="l-ibadah">Rumah Ibadah</label>
+          </div>
+          <div class="litem">
+            <input type="checkbox" id="l-pendidikan" onchange="toggleLayer('pendidikan',this)"/>
+            <div class="ldot" style="background:#4895ef;"></div>
+            <label for="l-pendidikan">Fasilitas Pendidikan</label>
+          </div>
+          <div class="litem">
+            <input type="checkbox" id="l-rs" onchange="toggleLayer('rs',this)"/>
+            <div class="ldot" style="background:#2d6a4f;"></div>
+            <label for="l-rs">Fasilitas Kesehatan</label>
+          </div>
+        </div>
+
+        <div class="lgroup">
+          <div class="lgroup-title">Basemap</div>
+          <div class="litem"><input type="radio" name="bm" checked onchange="switchBM('street')"/><label>OpenStreetMap</label></div>
+          <div class="litem"><input type="radio" name="bm" onchange="switchBM('satellite')"/><label>Esri Satellite</label></div>
+          <div class="litem"><input type="radio" name="bm" onchange="switchBM('topo')"/><label>Topografi</label></div>
+        </div>
+
+      </div><!-- /layers -->
+
+      <!-- LEGEND -->
+      <div class="tab-panel" id="tab-legend">
+        <div class="leg-block">
+          <div class="leg-title">Zona Nilai Tanah (5 Kelas)</div>
+          <div class="leg-item"><div class="leg-swatch" style="background:#2d6a4f;"></div>A · Sangat Rendah (≤ Rp 3 jt/m²)</div>
+          <div class="leg-item"><div class="leg-swatch" style="background:#74c69d;"></div>B · Rendah (Rp 3–6 jt/m²)</div>
+          <div class="leg-item"><div class="leg-swatch" style="background:#f4e04a;"></div>C · Sedang (Rp 6–9 jt/m²)</div>
+          <div class="leg-item"><div class="leg-swatch" style="background:#f4a261;"></div>D · Tinggi (Rp 9–12 jt/m²)</div>
+          <div class="leg-item"><div class="leg-swatch" style="background:#e63946;"></div>E · Sangat Tinggi (> Rp 12 jt/m²)</div>
+        </div>
+        <div class="leg-block">
+          <div class="leg-title">Jenis Properti</div>
+          <div class="leg-item"><div class="leg-swatch" style="background:#e63946;border-radius:50%;"></div>Ruko (30, 40.5%)</div>
+          <div class="leg-item"><div class="leg-swatch" style="background:#f4a261;border-radius:50%;"></div>Rumah Tinggal (35, 47.3%)</div>
+          <div class="leg-item"><div class="leg-swatch" style="background:#457b9d;border-radius:50%;"></div>Rumah Perumahan (9, 12.2%)</div>
+        </div>
+        <div class="leg-block">
+          <div class="leg-title">Heatmap KDE — Nilai Pasar</div>
+          <div style="height:12px;border-radius:6px;background:linear-gradient(90deg,blue,cyan,lime,yellow,red);margin-bottom:4px;"></div>
+          <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--mist);">
+            <span>Nilai Rendah</span><span>Nilai Tinggi</span>
+          </div>
+        </div>
+        <div class="leg-block">
+          <div class="leg-title">Heatmap KDE — Skor AHP</div>
+          <div style="height:12px;border-radius:6px;background:linear-gradient(90deg,#1a1aff,#00bcd4,#4caf50,#ffeb3b,#e53935);margin-bottom:4px;"></div>
+          <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--mist);">
+            <span>Skor Rendah</span><span>Skor Tinggi (Pasar+Jalan dominant)</span>
+          </div>
+          <div style="font-size:10px;color:var(--mist);margin-top:3px;">Bobot: Pasar 25% · Jalan 25% · Pendidikan 20% · Kesehatan 15% · Ibadah 10% · Kepadatan 5%</div>
+        </div>
+        <div class="leg-block">
+          <div class="leg-title">Heatmap KDE — Estimasi OLS</div>
+          <div style="height:12px;border-radius:6px;background:linear-gradient(90deg,#311b92,#7b1fa2,#e91e63,#ff9800,#ffff00);margin-bottom:4px;"></div>
+          <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--mist);">
+            <span>Estimasi Rendah</span><span>Estimasi Tinggi (R²=0.43)</span>
+          </div>
+        </div>
+        <div class="leg-block">
+          <div class="leg-title">Heatmap KDE — Local R² GWR</div>
+          <div style="height:12px;border-radius:6px;background:linear-gradient(90deg,#004d40,#00897b,#a5d6a7,#fff176,#e53935);margin-bottom:4px;"></div>
+          <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--mist);">
+            <span>R² Rendah (Ngipik 0.37)</span><span>R² Tinggi (Sidorukun 0.73)</span>
+          </div>
+        </div>
+        <div class="leg-block">
+          <div class="leg-title">Bobot AHP</div>
+          <div style="font-size:11px;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>Pasar / Perdagangan</span><b style="color:var(--mauve)">25%</b></div>
+            <div style="height:5px;border-radius:3px;background:var(--mauve);width:100%;margin-bottom:8px;"></div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>Jalan Utama</span><b style="color:var(--mauve)">25%</b></div>
+            <div style="height:5px;border-radius:3px;background:var(--rose-400);width:100%;margin-bottom:8px;"></div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>Fasilitas Pendidikan</span><b style="color:var(--mauve)">20%</b></div>
+            <div style="height:5px;border-radius:3px;background:var(--rose-300);width:80%;margin-bottom:8px;"></div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>Fasilitas Kesehatan</span><b style="color:var(--mauve)">15%</b></div>
+            <div style="height:5px;border-radius:3px;background:var(--rose-200);width:60%;margin-bottom:8px;"></div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>Rumah Ibadah</span><b style="color:var(--mauve)">10%</b></div>
+            <div style="height:5px;border-radius:3px;background:var(--rose-100);width:40%;margin-bottom:8px;border:1px solid var(--border)"></div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>Kepadatan Penduduk</span><b style="color:var(--mauve)">5%</b></div>
+            <div style="height:5px;border-radius:3px;background:#eee;width:20%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STATS -->
+      <div class="tab-panel" id="tab-stats">
+        <div class="scard">
+          <div class="slabel">Nilai Pasar Rata-rata</div>
+          <div class="sval">Rp 9,94 jt/m²</div>
+          <div class="ssub">74 titik sampel · 18 kelurahan</div>
+        </div>
+        <div class="scard">
+          <div class="slabel">Nilai Median Wilayah</div>
+          <div class="sval">Rp 9,25 jt/m²</div>
+        </div>
+        <div class="scard">
+          <div class="slabel">Nilai Tertinggi</div>
+          <div class="sval">Rp 24,59 jt/m²</div>
+          <div class="ssub">Ruko — Tlogopatut</div>
+        </div>
+        <div class="scard">
+          <div class="slabel">Nilai Terendah</div>
+          <div class="sval">Rp 1,24 jt/m²</div>
+          <div class="ssub">Rumah Tinggal — Trate</div>
+        </div>
+        <div class="scard" style="border-color:var(--rose-300);">
+          <div class="slabel">Kesenjangan NJOP vs Pasar</div>
+          <div class="sval">145%</div>
+          <div class="ssub">Rata-rata selisih Rp 4,93 jt/m²</div>
+        </div>
+        <div class="mini-table">
+          <h4>Model OLS vs GWR</h4>
+          <div class="mrow"><span class="mlbl">OLS R²</span><span class="mval">0.610</span></div>
+          <div class="mrow"><span class="mlbl">GWR Local R² avg</span><span class="mval hi">0.692 ✓</span></div>
+          <div class="mrow"><span class="mlbl">Peningkatan</span><span class="mval hi">+8.2%</span></div>
+          <div class="mrow"><span class="mlbl">AHP CR</span><span class="mval hi">0.0066 ✓</span></div>
+          <div class="mrow"><span class="mlbl">Korelasi Spearman</span><span class="mval">0.641</span></div>
+        </div>
+        <div class="mini-table" style="margin-top:8px;">
+          <h4>Kelurahan Nilai Tertinggi</h4>
+          <div class="mrow"><span class="mlbl">Tlogopatut</span><span class="mval">17,10 jt</span></div>
+          <div class="mrow"><span class="mlbl">Karangpoh</span><span class="mval">15,25 jt</span></div>
+          <div class="mrow"><span class="mlbl">Kemuteran</span><span class="mval">12,89 jt</span></div>
+          <div class="mrow"><span class="mlbl">Gapurosukolilo</span><span class="mval">12,60 jt</span></div>
+          <div class="mrow"><span class="mlbl">Pekauman</span><span class="mval">12,48 jt</span></div>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- MAP -->
+  <div class="map-wrap">
+    <div id="map"></div>
+    <div class="coord-badge">
+      <strong>Koordinat</strong>
+      <span id="coordTxt">—</span>
+    </div>
+    <div class="heat-ctrl" id="heatCtrl">
+      <span class="hl">Radius KDE <span class="hv" id="hvalTxt">25</span></span>
+      <input type="range" min="10" max="60" value="25" style="width:100%;margin-top:6px;" oninput="updateHeat(this.value)"/>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- STATUS BAR -->
+<div class="statusbar">
+  <span><div class="sdot"></div>WebGIS aktif</span>
+  <span>📍 Kecamatan Gresik · 22 Kelurahan · 18 km²</span>
+  <span>🗓️ Data survei: Maret 2018</span>
+  <span>🎓 Teknik Geomatika ITS · Kelompok 2</span>
+  <span id="statusMsg" style="margin-left:auto;color:#fda4af;">Klik titik atau poligon untuk detail</span>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════
+   DATA 74 TITIK SAMPEL (koordinat beneran dari CSV)
+   ═══════════════════════════════════════════════════ */
+const sampelData = [
+  {id:"RUK19",lat:-7.153397,lng:112.654331,jenis:"ruko",kelurahan:"Bedilan",zona_njop:"AA",njop:8145000,pasar:22924590,selisih_pct:181.5,jarak_pasar:398,jarak_jalan:1346,kelas:"E"},
+  {id:"RUK7",lat:-7.15455,lng:112.657274,jenis:"ruko",kelurahan:"Bedilan",zona_njop:"AH",njop:6195000,pasar:8940990,selisih_pct:44.3,jarak_pasar:703,jarak_jalan:1257,kelas:"C"},
+  {id:"RUK14",lat:-7.156463,lng:112.655442,jenis:"ruko",kelurahan:"Bedilan",zona_njop:"AI",njop:1573000,pasar:19215000,selisih_pct:1121.5,jarak_pasar:624,jarak_jalan:1017,kelas:"E"},
+  {id:"RUK195",lat:-7.154236,lng:112.65762,jenis:"ruko",kelurahan:"Bedilan",zona_njop:"AO",njop:3745000,pasar:13440000,selisih_pct:258.9,jarak_pasar:731,jarak_jalan:1300,kelas:"E"},
+  {id:"RUK1",lat:-7.160391,lng:112.65798,jenis:"ruko",kelurahan:"Gapurosukolilo",zona_njop:"AE",njop:4155000,pasar:18401333,selisih_pct:342.9,jarak_pasar:1130,jarak_jalan:680,kelas:"E"},
+  {id:"RUK15",lat:-7.153397,lng:112.654331,jenis:"ruko",kelurahan:"Karangpoh",zona_njop:"AD",njop:8145000,pasar:21765020,selisih_pct:167.2,jarak_pasar:356,jarak_jalan:1354,kelas:"E"},
+  {id:"RUK18",lat:-7.152931,lng:112.651814,jenis:"ruko",kelurahan:"Karangpoh",zona_njop:"AD",njop:8145000,pasar:21962769,selisih_pct:169.7,jarak_pasar:73,jarak_jalan:1442,kelas:"E"},
+  {id:"RUK24",lat:-7.153875,lng:112.650437,jenis:"ruko",kelurahan:"Karangturi",zona_njop:"AC",njop:8875000,pasar:14552500,selisih_pct:64.0,jarak_pasar:146,jarak_jalan:1386,kelas:"E"},
+  {id:"RUK40",lat:-7.154326,lng:112.650269,jenis:"ruko",kelurahan:"Karangturi",zona_njop:"AC",njop:8875000,pasar:14597556,selisih_pct:64.5,jarak_pasar:199,jarak_jalan:1346,kelas:"E"},
+  {id:"RUK41",lat:-7.154306,lng:112.650568,jenis:"ruko",kelurahan:"Karangturi",zona_njop:"AC",njop:8875000,pasar:14550000,selisih_pct:63.9,jarak_pasar:182,jarak_jalan:1336,kelas:"E"},
+  {id:"RUK194",lat:-7.15646,lng:112.65015,jenis:"ruko",kelurahan:"Karangturi",zona_njop:"AE",njop:6805000,pasar:6947541,selisih_pct:2.1,jarak_pasar:423,jarak_jalan:1335,kelas:"C"},
+  {id:"RUK196",lat:-7.152004,lng:112.654543,jenis:"ruko",kelurahan:"Kemuteran",zona_njop:"AD",njop:3375000,pasar:12886250,selisih_pct:281.8,jarak_pasar:382,jarak_jalan:1508,kelas:"E"},
+  {id:"RUK39",lat:-7.151834,lng:112.649011,jenis:"ruko",kelurahan:"Lumpur",zona_njop:"AF",njop:7455000,pasar:11300000,selisih_pct:51.6,jarak_pasar:260,jarak_jalan:1653,kelas:"D"},
+  {id:"RUK188",lat:-7.157691,lng:112.653102,jenis:"ruko",kelurahan:"Pekauman",zona_njop:"AB",njop:6805000,pasar:15150000,selisih_pct:122.6,jarak_pasar:585,jarak_jalan:898,kelas:"E"},
+  {id:"RUK189",lat:-7.157693,lng:112.653105,jenis:"ruko",kelurahan:"Pekauman",zona_njop:"AB",njop:6805000,pasar:15632500,selisih_pct:129.7,jarak_pasar:585,jarak_jalan:897,kelas:"E"},
+  {id:"RUK187",lat:-7.157186,lng:112.652336,jenis:"ruko",kelurahan:"Pekauman",zona_njop:"AC",njop:6195000,pasar:6644907,selisih_pct:7.3,jarak_pasar:505,jarak_jalan:972,kelas:"C"},
+  {id:"RUK131",lat:-7.162133,lng:112.654281,jenis:"ruko",kelurahan:"Sidokumpul",zona_njop:"AC",njop:8145000,pasar:13818182,selisih_pct:69.7,jarak_pasar:1091,jarak_jalan:391,kelas:"E"},
+  {id:"RUK52",lat:-7.165054,lng:112.654174,jenis:"ruko",kelurahan:"Sidokumpul",zona_njop:"AF",njop:1573000,pasar:10127303,selisih_pct:543.8,jarak_pasar:1398,jarak_jalan:92,kelas:"D"},
+  {id:"RUK176",lat:-7.165169,lng:112.654323,jenis:"ruko",kelurahan:"Sidokumpul",zona_njop:"AF",njop:1573000,pasar:10284000,selisih_pct:553.8,jarak_pasar:1415,jarak_jalan:71,kelas:"D"},
+  {id:"RUK166",lat:-7.163768,lng:112.654898,jenis:"ruko",kelurahan:"Sidokumpul",zona_njop:"AG",njop:9645000,pasar:10137816,selisih_pct:5.1,jarak_pasar:1284,jarak_jalan:207,kelas:"D"},
+  {id:"RUK193",lat:-7.166656,lng:112.65618,jenis:"ruko",kelurahan:"Sidokumpul",zona_njop:"AH",njop:1722000,pasar:16562089,selisih_pct:861.8,jarak_pasar:1632,jarak_jalan:193,kelas:"E"},
+  {id:"RUK4",lat:-7.164095,lng:112.658667,jenis:"ruko",kelurahan:"Sidokumpul",zona_njop:"AJ",njop:2176000,pasar:2864286,selisih_pct:31.6,jarak_pasar:1502,jarak_jalan:464,kelas:"A"},
+  {id:"RUK43",lat:-7.162008,lng:112.646178,jenis:"ruko",kelurahan:"Sidokumpul",zona_njop:"AL",njop:5095000,pasar:12624444,selisih_pct:147.8,jarak_pasar:1161,jarak_jalan:1030,kelas:"E"},
+  {id:"RUK192",lat:-7.162488,lng:112.646071,jenis:"ruko",kelurahan:"Sidokumpul",zona_njop:"AL",njop:5095000,pasar:13101455,selisih_pct:157.1,jarak_pasar:1213,jarak_jalan:1021,kelas:"E"},
+  {id:"RUK175",lat:-7.158231,lng:112.64876,jenis:"ruko",kelurahan:"Sukorame",zona_njop:"AE",njop:1416000,pasar:3866667,selisih_pct:173.1,jarak_pasar:660,jarak_jalan:1054,kelas:"B"},
+  {id:"RUK3",lat:-7.161382,lng:112.655166,jenis:"ruko",kelurahan:"Tlogobendung",zona_njop:"AA",njop:6805000,pasar:10784762,selisih_pct:58.5,jarak_pasar:1050,jarak_jalan:473,kelas:"D"},
+  {id:"RUK190",lat:-7.164648,lng:112.641199,jenis:"ruko",kelurahan:"Tlogopatut",zona_njop:"AC",njop:8145000,pasar:17899221,selisih_pct:119.8,jarak_pasar:1714,jarak_jalan:1502,kelas:"E"},
+  {id:"RUK191",lat:-7.166597,lng:112.642274,jenis:"ruko",kelurahan:"Tlogopatut",zona_njop:"AG",njop:10455000,pasar:24586957,selisih_pct:135.2,jarak_pasar:1818,jarak_jalan:1383,kelas:"E"},
+  {id:"RUK51",lat:-7.151757,lng:112.647979,jenis:"ruko",kelurahan:"Tlogopojok",zona_njop:"AE",njop:7455000,pasar:9411111,selisih_pct:26.2,jarak_pasar:370,jarak_jalan:1708,kelas:"D"},
+  {id:"RUK115",lat:-7.15645,lng:112.652467,jenis:"ruko",kelurahan:"Trate",zona_njop:"AB",njop:5625000,pasar:11392650,selisih_pct:102.5,jarak_pasar:431,jarak_jalan:1047,kelas:"D"},
+  {id:"RU21",lat:-7.156588,lng:112.655201,jenis:"rumah",kelurahan:"Bedilan",zona_njop:"AI",njop:1573000,pasar:1733900,selisih_pct:10.2,jarak_pasar:614,jarak_jalan:1002,kelas:"A"},
+  {id:"RU27",lat:-7.154112,lng:112.655068,jenis:"rumah",kelurahan:"Bedilan",zona_njop:"AP",njop:1274000,pasar:4063000,selisih_pct:218.9,jarak_pasar:456,jarak_jalan:1275,kelas:"B"},
+  {id:"RU22",lat:-7.161215,lng:112.656505,jenis:"rumah",kelurahan:"Gapurosukolilo",zona_njop:"AC",njop:5095000,pasar:6985667,selisih_pct:37.1,jarak_pasar:1104,jarak_jalan:525,kelas:"C"},
+  {id:"RU8",lat:-7.161483,lng:112.65788,jenis:"rumah",kelurahan:"Gapurosukolilo",zona_njop:"AE",njop:4155000,pasar:12409457,selisih_pct:198.7,jarak_pasar:1216,jarak_jalan:574,kelas:"E"},
+  {id:"RU78",lat:-7.152583,lng:112.649648,jenis:"rumah",kelurahan:"Karangpoh",zona_njop:"AB",njop:1573000,pasar:8196600,selisih_pct:421.1,jarak_pasar:169,jarak_jalan:1550,kelas:"C"},
+  {id:"RU200",lat:-7.153673,lng:112.650702,jenis:"rumah",kelurahan:"Karangpoh",zona_njop:"AC",njop:8875000,pasar:9090969,selisih_pct:2.4,jarak_pasar:112,jarak_jalan:1397,kelas:"D"},
+  {id:"RU71",lat:-7.159281,lng:112.645136,jenis:"rumah",kelurahan:"Karangturi",zona_njop:"AA",njop:2013000,pasar:6322750,selisih_pct:214.1,jarak_pasar:981,jarak_jalan:1275,kelas:"C"},
+  {id:"RU17",lat:-7.153373,lng:112.649804,jenis:"rumah",kelurahan:"Karangturi",zona_njop:"AB",njop:1573000,pasar:3295600,selisih_pct:109.5,jarak_pasar:165,jarak_jalan:1463,kelas:"B"},
+  {id:"RU76",lat:-7.154784,lng:112.648551,jenis:"rumah",kelurahan:"Karangturi",zona_njop:"AB",njop:1573000,pasar:3110625,selisih_pct:97.8,jarak_pasar:365,jarak_jalan:1382,kelas:"B"},
+  {id:"RU77",lat:-7.153833,lng:112.648964,jenis:"rumah",kelurahan:"Karangturi",zona_njop:"AB",njop:1573000,pasar:3401250,selisih_pct:116.2,jarak_pasar:270,jarak_jalan:1454,kelas:"B"},
+  {id:"RU23",lat:-7.155273,lng:112.649905,jenis:"rumah",kelurahan:"Karangturi",zona_njop:"AC",njop:8875000,pasar:11166111,selisih_pct:25.8,jarak_pasar:310,jarak_jalan:1265,kelas:"D"},
+  {id:"RU163",lat:-7.156348,lng:112.649637,jenis:"rumah",kelurahan:"Karangturi",zona_njop:"AE",njop:6805000,pasar:18855555,selisih_pct:177.1,jarak_pasar:430,jarak_jalan:1173,kelas:"E"},
+  {id:"RU121",lat:-7.171981,lng:112.656462,jenis:"rumah",kelurahan:"Kramatinggil",zona_njop:"AA",njop:1722000,pasar:1797966,selisih_pct:4.4,jarak_pasar:2204,jarak_jalan:726,kelas:"A"},
+  {id:"RU122",lat:-7.17131,lng:112.657003,jenis:"rumah",kelurahan:"Kramatinggil",zona_njop:"AA",njop:1722000,pasar:1797752,selisih_pct:4.4,jarak_pasar:2149,jarak_jalan:675,kelas:"A"},
+  {id:"RU96",lat:-7.152117,lng:112.6515,jenis:"rumah",kelurahan:"Lumpur",zona_njop:"AA",njop:8145000,pasar:9044648,selisih_pct:11.1,jarak_pasar:81,jarak_jalan:1538,kelas:"D"},
+  {id:"RU68",lat:-7.161693,lng:112.640736,jenis:"rumah",kelurahan:"Ngipik",zona_njop:"AA",njop:2013000,pasar:2133873,selisih_pct:6.0,jarak_pasar:1517,jarak_jalan:1610,kelas:"A"},
+  {id:"RU112",lat:-7.16145,lng:112.645533,jenis:"rumah",kelurahan:"Ngipik",zona_njop:"AF",njop:8145000,pasar:8462586,selisih_pct:3.9,jarak_pasar:1144,jarak_jalan:1120,kelas:"C"},
+  {id:"RU2",lat:-7.162055,lng:112.658011,jenis:"rumah",kelurahan:"Pulopancikan",zona_njop:"AI",njop:4155000,pasar:7438857,selisih_pct:79.0,jarak_pasar:1275,jarak_jalan:534,kelas:"C"},
+  {id:"RU103",lat:-7.1609,lng:112.647433,jenis:"rumah",kelurahan:"Sidokumpul",zona_njop:"AC",njop:8145000,pasar:9842508,selisih_pct:20.8,jarak_pasar:989,jarak_jalan:964,kelas:"D"},
+  {id:"RU198",lat:-7.161792,lng:112.653338,jenis:"rumah",kelurahan:"Sidokumpul",zona_njop:"AC",njop:8145000,pasar:9871204,selisih_pct:21.2,jarak_pasar:1026,jarak_jalan:453,kelas:"D"},
+  {id:"RU199",lat:-7.16169,lng:112.65141,jenis:"rumah",kelurahan:"Sidokumpul",zona_njop:"AC",njop:8145000,pasar:9746636,selisih_pct:19.7,jarak_pasar:987,jarak_jalan:572,kelas:"D"},
+  {id:"RU192",lat:-7.160252,lng:112.652811,jenis:"rumah",kelurahan:"Sidokumpul",zona_njop:"AD",njop:1573000,pasar:3386563,selisih_pct:115.3,jarak_pasar:847,jarak_jalan:633,kelas:"B"},
+  {id:"RU197",lat:-7.162429,lng:112.652274,jenis:"rumah",kelurahan:"Sidokumpul",zona_njop:"AE",njop:2176000,pasar:8605653,selisih_pct:295.5,jarak_pasar:1075,jarak_jalan:449,kelas:"C"},
+  {id:"RU191",lat:-7.162904,lng:112.652714,jenis:"rumah",kelurahan:"Sidokumpul",zona_njop:"AF",njop:1573000,pasar:1670500,selisih_pct:6.2,jarak_pasar:1134,jarak_jalan:377,kelas:"A"},
+  {id:"RU127",lat:-7.166281,lng:112.654758,jenis:"rumah",kelurahan:"Sidokumpul",zona_njop:"AG",njop:9645000,pasar:18805389,selisih_pct:95.0,jarak_pasar:1546,jarak_jalan:71,kelas:"E"},
+  {id:"RU130",lat:-7.168028,lng:112.654411,jenis:"rumah",kelurahan:"Sidokumpul",zona_njop:"AG",njop:9645000,pasar:19127250,selisih_pct:98.3,jarak_pasar:1725,jarak_jalan:267,kelas:"E"},
+  {id:"RU132",lat:-7.161559,lng:112.64796,jenis:"rumah",kelurahan:"Sidokumpul",zona_njop:"AM",njop:1862000,pasar:4511324,selisih_pct:142.3,jarak_pasar:1035,jarak_jalan:876,kelas:"B"},
+  {id:"RU146",lat:-7.172764,lng:112.662531,jenis:"rumah",kelurahan:"Sidorukun",zona_njop:"AB",njop:2508000,pasar:3623680,selisih_pct:44.5,jarak_pasar:2542,jarak_jalan:1165,kelas:"B"},
+  {id:"RU97",lat:-7.151817,lng:112.651767,jenis:"rumah",kelurahan:"Sukodono",zona_njop:"AA",njop:8145000,pasar:8677000,selisih_pct:6.5,jarak_pasar:124,jarak_jalan:1564,kelas:"C"},
+  {id:"RU100",lat:-7.15825,lng:112.648217,jenis:"rumah",kelurahan:"Sukorame",zona_njop:"AA",njop:8875000,pasar:12313175,selisih_pct:38.7,jarak_pasar:688,jarak_jalan:1091,kelas:"E"},
+  {id:"RU162",lat:-7.157962,lng:112.648262,jenis:"rumah",kelurahan:"Sukorame",zona_njop:"AA",njop:8875000,pasar:12471787,selisih_pct:40.5,jarak_pasar:658,jarak_jalan:1112,kelas:"E"},
+  {id:"RU201",lat:-7.159997,lng:112.647212,jenis:"rumah",kelurahan:"Sukorame",zona_njop:"AA",njop:8875000,pasar:12204985,selisih_pct:37.5,jarak_pasar:911,jarak_jalan:1041,kelas:"E"},
+  {id:"RU133",lat:-7.160048,lng:112.647963,jenis:"rumah",kelurahan:"Sukorame",zona_njop:"AE",njop:1416000,pasar:5181814,selisih_pct:265.9,jarak_pasar:879,jarak_jalan:973,kelas:"B"},
+  {id:"RU117",lat:-7.155367,lng:112.652567,jenis:"rumah",kelurahan:"Trate",zona_njop:"AB",njop:5625000,pasar:13319842,selisih_pct:136.8,jarak_pasar:326,jarak_jalan:1161,kelas:"E"},
+  {id:"RU29",lat:-7.154831,lng:112.653143,jenis:"rumah",kelurahan:"Trate",zona_njop:"AC",njop:1147000,pasar:1236111,selisih_pct:7.8,jarak_pasar:315,jarak_jalan:1208,kelas:"A"},
+  {id:"RUP39",lat:-7.165238,lng:112.650589,jenis:"perumahan",kelurahan:"Sidokumpul",zona_njop:"AE",njop:2176000,pasar:7938075,selisih_pct:264.8,jarak_pasar:1375,jarak_jalan:463,kelas:"C"},
+  {id:"RUP18",lat:-7.163209,lng:112.649088,jenis:"perumahan",kelurahan:"Sidokumpul",zona_njop:"AM",njop:1862000,pasar:4681607,selisih_pct:151.4,jarak_pasar:1177,jarak_jalan:682,kelas:"B"},
+  {id:"RUP35",lat:-7.163029,lng:112.649807,jenis:"perumahan",kelurahan:"Sidokumpul",zona_njop:"AM",njop:1862000,pasar:4220295,selisih_pct:126.7,jarak_pasar:1144,jarak_jalan:619,kelas:"B"},
+  {id:"RUP10",lat:-7.168606,lng:112.659592,jenis:"perumahan",kelurahan:"Sidorukun",zona_njop:"AA",njop:2013000,pasar:5836737,selisih_pct:189.9,jarak_pasar:1983,jarak_jalan:626,kelas:"B"},
+  {id:"RUP11",lat:-7.167567,lng:112.659343,jenis:"perumahan",kelurahan:"Sidorukun",zona_njop:"AA",njop:2013000,pasar:6162280,selisih_pct:206.1,jarak_pasar:1869,jarak_jalan:549,kelas:"C"},
+  {id:"RUP15",lat:-7.169138,lng:112.659928,jenis:"perumahan",kelurahan:"Sidorukun",zona_njop:"AA",njop:2013000,pasar:6050904,selisih_pct:200.6,jarak_pasar:2053,jarak_jalan:690,kelas:"C"},
+  {id:"RUP16",lat:-7.168323,lng:112.66026,jenis:"perumahan",kelurahan:"Sidorukun",zona_njop:"AA",njop:2013000,pasar:5616863,selisih_pct:179.0,jarak_pasar:1992,jarak_jalan:676,kelas:"B"},
+  {id:"RUP20",lat:-7.168069,lng:112.657951,jenis:"perumahan",kelurahan:"Sidorukun",zona_njop:"AA",njop:2013000,pasar:5728444,selisih_pct:184.6,jarak_pasar:1850,jarak_jalan:443,kelas:"B"},
+  {id:"RUP1",lat:-7.165347,lng:112.640314,jenis:"perumahan",kelurahan:"Tlogopatut",zona_njop:"AC",njop:8154000,pasar:8821096,selisih_pct:8.2,jarak_pasar:1836,jarak_jalan:1596,kelas:"C"}
+];
+
+/* ═══════════════════════════════════════════════════
+   COLOR MAPS & UTILS
+   ═══════════════════════════════════════════════════ */
+const jenisColor={ruko:'#e63946',rumah:'#f4a261',perumahan:'#457b9d'};
+const kelasColor={A:'#2d6a4f',B:'#74c69d',C:'#f4e04a',D:'#f4a261',E:'#e63946'};
+const kelasLbl={A:'Sangat Rendah',B:'Rendah',C:'Sedang',D:'Tinggi',E:'Sangat Tinggi'};
+const fmtRp=v=>'Rp '+(v/1e6).toFixed(2)+' jt/m²';
+
+/* ═══════════════════════════════════════════════════
+   MAP INIT
+   ═══════════════════════════════════════════════════ */
+const map = L.map('map',{center:[-7.160,112.650],zoom:14});
+const basemaps={
+  street:L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OSM',maxZoom:19}),
+  satellite:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Esri',maxZoom:19}),
+  topo:L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{attribution:'© OpenTopoMap',maxZoom:17}),
+};
+basemaps.street.addTo(map);
+map.on('mousemove',e=>{document.getElementById('coordTxt').textContent=`${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`;});
+
+/* ═══════════════════════════════════════════════════
+   LAYER STORAGE
+   ═══════════════════════════════════════════════════ */
+const layers={};
+let currentChoro='ahp';
+let activeKelas='all';
+let activeKel='all';
+let heatLayer=null;
+let heatModelLayer=null;
+let activeHeatModel=null;
+
+/* ═══════════════════════════════════════════════════
+   LOAD GEOJSON FILES
+   ═══════════════════════════════════════════════════ */
+
+/* Helper kelas dari nilai pasar */
+function getKelasFromPasar(v){
+  if(v<=3e6)return'A';
+  if(v<=6e6)return'B';
+  if(v<=9e6)return'C';
+  if(v<=12e6)return'D';
+  return'E';
+}
+
+/* Helper kelas dari gridcode AHP (0-5) */
+function getKelasFromGridcode(g){
+  const map={0:'A',1:'A',2:'B',3:'C',4:'D',5:'E'};
+  return map[g]||'A';
+}
+
+/* Helper warna GWR dari Local R² */
+function getColorFromR2(r2){
+  if(r2>=0.70)return'#e63946';
+  if(r2>=0.65)return'#f4a261';
+  if(r2>=0.55)return'#f4e04a';
+  if(r2>=0.40)return'#74c69d';
+  return'#4895ef';
+}
+
+/* Rata-rata nilai pasar per kelurahan dari sampelData */
+const kelStats={};
+sampelData.forEach(d=>{
+  if(!kelStats[d.kelurahan]){kelStats[d.kelurahan]={sum:0,n:0};}
+  kelStats[d.kelurahan].sum+=d.pasar;
+  kelStats[d.kelurahan].n++;
+});
+Object.keys(kelStats).forEach(k=>{kelStats[k].mean=kelStats[k].sum/kelStats[k].n;});
+
+/* ── BATAS ADMINISTRASI ─────────────────────────────────── */
+fetch('BATASADMINISTRASIKECAMATANGRESIK.geojson')
+  .then(r=>r.json()).then(data=>{
+    layers.batas = L.geoJSON(data,{
+      style:{color:'#c2637a',weight:2,fillOpacity:0,dashArray:'5,4'}
+    }).addTo(map);
+    map.fitBounds(layers.batas.getBounds().pad(.05));
+  }).catch(()=>console.warn('BATAS tidak ditemukan'));
+
+/* ── AHP CHOROPLETH
+     File: HASILAHIR.GEOJSON
+     Field: gridcode (0=nodata, 1=kelas A, 2=B, 3=C, 4=D, 5=E)
+     Ini adalah raster hasil weighted overlay yang sudah dipolygonkan
+─────────────────────────────────────────────────────────── */
+fetch('HASILAHIR.GEOJSON')
+  .then(r=>r.json()).then(data=>{
+    layers.choroAHP = L.geoJSON(data,{
+      style:f=>{
+        const gc = f.properties.gridcode||0;
+        if(gc===0)return{fillOpacity:0,stroke:false}; // nodata transparan
+        const kelas = getKelasFromGridcode(gc);
+        return{color:'#999',weight:0.3,fillColor:kelasColor[kelas],fillOpacity:0.70};
+      },
+      onEachFeature:(f,layer)=>{
+        const gc = f.properties.gridcode||0;
+        if(gc===0)return;
+        const kelas = getKelasFromGridcode(gc);
+        layer.bindPopup(`<div class="pu">
+          <h3>Zona AHP</h3>
+          <table>
+            <tr><td>Model</td><td>AHP</td></tr>
+            <tr><td>Gridcode</td><td>${gc}</td></tr>
+            <tr><td>Kelas</td><td>${kelas} — ${kelasLbl[kelas]}</td></tr>
+          </table>
+          <div class="vbadge b${kelas}">Kelas ${kelas}</div>
+        </div>`);
+        layer.on('mouseover',function(){this.setStyle({weight:1.5,color:kelasColor[kelas]});});
+        layer.on('mouseout',function(){layers.choroAHP&&layers.choroAHP.resetStyle(this);});
+      }
+    }).addTo(map);
+    layers.choro=layers.choroAHP;
+  }).catch(()=>console.warn('HASILAHIR.GEOJSON tidak ditemukan'));
+
+/* ── GWR CHOROPLETH
+     File: HASILGWR.geojson
+     Field: LOCALR2, Extract_Ni, PREDICTED, S_STDRESID, WADMKD
+─────────────────────────────────────────────────────────── */
+fetch('HASILGWR.geojson')
+  .then(r=>r.json()).then(data=>{
+    layers.choroGWR = L.geoJSON(data,{
+      style:f=>{
+        const r2 = f.properties.LOCALR2||0;
+        return{color:'#999',weight:0.5,fillColor:getColorFromR2(r2),fillOpacity:0.70};
+      },
+      onEachFeature:(f,layer)=>{
+        const p = f.properties;
+        const r2 = p.LOCALR2||0;
+        const nm = p.WADMKD||p.NAMOBJ||'-';
+        const pred = p.PREDICTED||0;
+        const aktual = p.Extract_Ni||0;
+        const resid = p.S_STDRESID||0;
+        layer.bindPopup(`<div class="pu">
+          <h3>${nm}</h3>
+          <table>
+            <tr><td>Model</td><td>GWR</td></tr>
+            <tr><td>Local R²</td><td><b>${r2.toFixed(3)}</b></td></tr>
+            <tr><td>Nilai Aktual</td><td>${fmtRp(aktual)}</td></tr>
+            <tr><td>Nilai Prediksi</td><td>${fmtRp(pred)}</td></tr>
+            <tr><td>Std Residual</td><td>${resid.toFixed(3)}</td></tr>
+          </table>
+        </div>`);
+        layer.on('mouseover',function(){this.setStyle({weight:2});});
+        layer.on('mouseout',function(){layers.choroGWR&&layers.choroGWR.resetStyle(this);});
+      }
+    });
+  }).catch(()=>console.warn('HASILGWR.geojson tidak ditemukan'));
+
+/* ── OLS CHOROPLETH
+     File: HASILOLS.geojson
+     Field: WADMKD, Estimated, StdResid, Extract_Ni, NilaiTanah
+─────────────────────────────────────────────────────────── */
+fetch('HASILOLS.geojson')
+  .then(r=>r.json()).then(data=>{
+    layers.choroOLS = L.geoJSON(data,{
+      style:f=>{
+        const est = f.properties.Estimated||0;
+        const kelas = getKelasFromPasar(est);
+        return{color:'#999',weight:0.5,fillColor:kelasColor[kelas],fillOpacity:0.70};
+      },
+      onEachFeature:(f,layer)=>{
+        const p = f.properties;
+        const nm = p.WADMKD||p.NAMOBJ||'-';
+        const est = p.Estimated||0;
+        const aktual = p.Extract_Ni||0;
+        const resid = p.StdResid||0;
+        const kelas = getKelasFromPasar(est);
+        layer.bindPopup(`<div class="pu">
+          <h3>${nm}</h3>
+          <table>
+            <tr><td>Model</td><td>OLS</td></tr>
+            <tr><td>Nilai Aktual</td><td>${fmtRp(aktual)}</td></tr>
+            <tr><td>Nilai Prediksi</td><td>${fmtRp(est)}</td></tr>
+            <tr><td>Std Residual</td><td>${(resid||0).toFixed(3)}</td></tr>
+            <tr><td>Kelas</td><td>${kelas} — ${kelasLbl[kelas]}</td></tr>
+          </table>
+          <div class="vbadge b${kelas}">Kelas ${kelas}</div>
+        </div>`);
+        layer.on('mouseover',function(){this.setStyle({weight:2,color:kelasColor[kelas]});});
+        layer.on('mouseout',function(){layers.choroOLS&&layers.choroOLS.resetStyle(this);});
+      }
+    });
+  }).catch(()=>console.warn('HASILOLS.geojson tidak ditemukan'));
+
+/* ── JALAN ─────────────────────────────────────────────── */
+fetch('JALAN.geojson')
+  .then(r=>r.json()).then(data=>{
+    layers.jalan = L.geoJSON(data,{
+      style:f=>{
+        const fcode = f.properties.FCODE||'';
+        const w = fcode.includes('01')?3:fcode.includes('02')?2:1;
+        return{color:'#555',weight:w,opacity:0.75};
+      },
+      onEachFeature:(f,layer)=>{
+        const nm = f.properties.NAMOBJ||'Jalan tanpa nama';
+        layer.bindPopup(`<div class="pu"><h3>${nm}</h3><table>
+          <tr><td>Kode</td><td>${f.properties.FCODE||'-'}</td></tr>
+          <tr><td>Keterangan</td><td>${f.properties.REMARK||'-'}</td></tr>
+        </table></div>`);
+      }
+    });
+  }).catch(()=>console.warn('JALAN.geojson tidak ditemukan'));
+
+/* ── FASILITAS UMUM + BUFFER RADIUS 50 & 100 METER ─────── */
+const fasilitasConfig={
+  dagang:    {file:'DAGANG.geojson',     color:'#f4a261', icon:'🏪', label:'Perdagangan'},
+  ibadah:    {file:'IBADAH.geojson',     color:'#9d4edd', icon:'🕌', label:'Rumah Ibadah'},
+  pendidikan:{file:'PENDIDIKAN.geojson', color:'#4895ef', icon:'🏫', label:'Pendidikan'},
+  rs:        {file:'RUMAHSAKIT.geojson', color:'#2d6a4f', icon:'🏥', label:'Fasilitas Kesehatan'},
+};
+
+/* Inisialisasi layer group buffer per fasilitas */
+layers['buf-dagang']    = L.layerGroup();
+layers['buf-pendidikan']= L.layerGroup();
+layers['buf-rs']        = L.layerGroup();
+layers['buf-ibadah']    = L.layerGroup();
+
+Object.entries(fasilitasConfig).forEach(([key,cfg])=>{
+  fetch(cfg.file).then(r=>r.json()).then(data=>{
+    const iconFn = L.divIcon({
+      html:`<div style="font-size:18px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.35))">${cfg.icon}</div>`,
+      className:'',iconSize:[22,22],iconAnchor:[11,11]
+    });
+
+    /* Buat layer marker fasilitas */
+    layers[key] = L.geoJSON(data,{
+      pointToLayer:(f,ll)=>L.marker(ll,{icon:iconFn}),
+      onEachFeature:(f,layer)=>{
+        const nm = f.properties.NAMOBJ||f.properties.nama||cfg.label;
+        const ket = f.properties.REMARK||'-';
+        layer.bindPopup(`<div class="pu">
+          <h3>${cfg.icon} ${nm}</h3>
+          <table>
+            <tr><td>Tipe</td><td>${cfg.label}</td></tr>
+            <tr><td>Keterangan</td><td>${ket}</td></tr>
+          </table>
+        </div>`);
+      }
+    });
+
+    /* Buat buffer 50m dan 100m dari titik koordinat asli GeoJSON */
+    const bufKey = key==='dagang'?'buf-dagang':key==='pendidikan'?'buf-pendidikan':key==='rs'?'buf-rs':'buf-ibadah';
+    data.features.forEach(f=>{
+      const geom = f.geometry;
+      let latlng = null;
+      if(geom.type==='Point'){
+        latlng = [geom.coordinates[1], geom.coordinates[0]];
+      } else if(geom.type==='MultiPoint'){
+        latlng = [geom.coordinates[0][1], geom.coordinates[0][0]];
+      }
+      if(!latlng) return;
+      /* Buffer 50m — isi lebih pekat */
+      L.circle(latlng,{
+        radius:50,
+        color:cfg.color,weight:1.5,dashArray:'4,3',
+        fillColor:cfg.color,fillOpacity:0.15
+      }).addTo(layers[bufKey]);
+      /* Buffer 100m — isi lebih transparan */
+      L.circle(latlng,{
+        radius:100,
+        color:cfg.color,weight:1,dashArray:'2,5',
+        fillColor:cfg.color,fillOpacity:0.07
+      }).addTo(layers[bufKey]);
+    });
+
+  }).catch(()=>console.warn(cfg.file+' tidak ditemukan'));
+});
+
+/* Tambah buffer dagang ke map secara default (sudah checked di sidebar) */
+// akan di-add saat DOM ready lewat toggleLayer
+
+/* ═══════════════════════════════════════════════════
+   BUFFER LAYERS (simulasi radius)
+   ═══════════════════════════════════════════════════ */
+layers['buf-dagang']=L.layerGroup([
+  L.circle([-7.1520,112.6515],{radius:500,color:'#f4a261',weight:1.5,dashArray:'6,4',fillColor:'#f4a261',fillOpacity:0.07}),
+  L.circle([-7.1520,112.6515],{radius:1000,color:'#f4a261',weight:1,dashArray:'3,5',fillColor:'#f4a261',fillOpacity:0.04}),
+]).addTo(map);
+layers['buf-pendidikan']=L.layerGroup([
+  L.circle([-7.1525,112.6480],{radius:400,color:'#4895ef',weight:1.5,dashArray:'6,4',fillColor:'#4895ef',fillOpacity:0.07}),
+  L.circle([-7.1605,112.6440],{radius:400,color:'#4895ef',weight:1.5,dashArray:'6,4',fillColor:'#4895ef',fillOpacity:0.07}),
+]);
+layers['buf-rs']=L.layerGroup([
+  L.circle([-7.1650,112.6345],{radius:500,color:'#2d6a4f',weight:1.5,dashArray:'6,4',fillColor:'#2d6a4f',fillOpacity:0.07}),
+  L.circle([-7.1700,112.6510],{radius:500,color:'#2d6a4f',weight:1.5,dashArray:'6,4',fillColor:'#2d6a4f',fillOpacity:0.07}),
+]);
+layers['buf-ibadah']=L.layerGroup([
+  L.circle([-7.1530,112.6520],{radius:300,color:'#9d4edd',weight:1.5,dashArray:'6,4',fillColor:'#9d4edd',fillOpacity:0.07}),
+]);
+
+/* ═══════════════════════════════════════════════════
+   HEATMAP
+   ═══════════════════════════════════════════════════ */
+function buildHeat(r){
+  const pts=sampelData.map(d=>[d.lat,d.lng,(d.pasar/25e6)]);
+  if(heatLayer)map.removeLayer(heatLayer);
+  heatLayer=L.heatLayer(pts,{radius:r||25,blur:20,maxZoom:16,max:1,
+    gradient:{0.2:'blue',0.4:'cyan',0.6:'lime',0.8:'yellow',1:'red'}});
+}
+buildHeat(25);
+
+/* ═══════════════════════════════════════════════════
+   TITIK SAMPEL MARKERS
+   ═══════════════════════════════════════════════════ */
+let markerLayers={ruko:null,rumah:null,perumahan:null};
+let activeData=sampelData;
+
+function buildMarkers(data){
+  ['ruko','rumah','perumahan'].forEach(k=>{
+    if(markerLayers[k]){map.removeLayer(markerLayers[k]);markerLayers[k]=null;}
+  });
+  const grp={ruko:[],rumah:[],perumahan:[]};
+  const mode=document.getElementById('markerMode').value;
+  data.forEach(d=>{
+    let color,radius;
+    if(mode==='bubble'){color=kelasColor[d.kelas];radius=Math.max(5,Math.min(20,(d.pasar/25e6)*18));}
+    else if(mode==='kelas'){color=kelasColor[d.kelas];radius=d.jenis==='ruko'?8:6;}
+    else{color=jenisColor[d.jenis];radius=d.jenis==='ruko'?8:6;}
+    const m=L.circleMarker([d.lat,d.lng],{radius,fillColor:color,color:'#fff',weight:1.5,fillOpacity:.88})
+      .bindPopup(`<div class="pu">
+        <h3>${d.kelurahan} <small style="font-family:var(--font-body);font-size:10px;font-weight:400;color:var(--mist)">(${d.id})</small></h3>
+        <table>
+          <tr><td>Jenis</td><td>${d.jenis.charAt(0).toUpperCase()+d.jenis.slice(1)}</td></tr>
+          <tr><td>Zona NJOP</td><td>${d.zona_njop}</td></tr>
+          <tr><td>NJOP</td><td>${fmtRp(d.njop)}</td></tr>
+          <tr><td>Nilai Pasar</td><td><b>${fmtRp(d.pasar)}</b></td></tr>
+          <tr><td>Selisih</td><td style="color:var(--mauve)">${d.selisih_pct.toFixed(1)}%</td></tr>
+          <tr><td>Jarak Pasar</td><td>${d.jarak_pasar} m</td></tr>
+          <tr><td>Jarak Jalan</td><td>${d.jarak_jalan} m</td></tr>
+        </table>
+        <div class="vbadge b${d.kelas}">Kelas ${d.kelas} · ${kelasLbl[d.kelas]}</div>
+      </div>`);
+    grp[d.jenis].push(m);
+  });
+  ['ruko','rumah','perumahan'].forEach(k=>{
+    markerLayers[k]=L.layerGroup(grp[k]);
+    const chk=document.getElementById('l-'+k);
+    if(chk&&chk.checked)markerLayers[k].addTo(map);
+  });
+}
+buildMarkers(sampelData);
+
+/* populate kelurahan dropdown */
+const uniKel=[...new Set(sampelData.map(d=>d.kelurahan))].sort();
+const selKel=document.getElementById('selKel');
+uniKel.forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;selKel.appendChild(o);});
+
+/* ═══════════════════════════════════════════════════
+   CONTROLS
+   ═══════════════════════════════════════════════════ */
+function toggleLayer(name,el){
+  const l=layers[name];if(!l)return;
+  if(el.checked)l.addTo(map);else map.removeLayer(l);
+}
+function toggleSub(jenis,el){
+  const l=markerLayers[jenis];if(!l)return;
+  if(el.checked)l.addTo(map);else map.removeLayer(l);
+}
+function toggleHeat(el){
+  if(el.checked){heatLayer.addTo(map);document.getElementById('heatCtrl').classList.add('show');}
+  else{map.removeLayer(heatLayer);document.getElementById('heatCtrl').classList.remove('show');}
+}
+function updateHeat(v){
+  document.getElementById('hvalTxt').textContent=v;
+  const on=document.getElementById('l-heat').checked;
+  buildHeat(parseInt(v));
+  if(on)heatLayer.addTo(map);
+}
+function buildHeatModel(model,r){
+  if(heatModelLayer){map.removeLayer(heatModelLayer);heatModelLayer=null;}
+  let pts=[];
+  if(model==='ahp'){
+    // Skor AHP: weighted sum dari variabel jarak (dinormalisasi 0-1, makin dekat makin tinggi)
+    const maxPasar=Math.max(...sampelData.map(d=>d.jarak_pasar));
+    const maxJalan=Math.max(...sampelData.map(d=>d.jarak_jalan));
+    pts=sampelData.map(d=>{
+      const w_pasar  = 0.25*(1-d.jarak_pasar/maxPasar);
+      const w_jalan  = 0.25*(1-d.jarak_jalan/maxJalan);
+      const w_nilai  = 0.50*(d.pasar/25e6);
+      const skor = Math.min(1, Math.max(0, w_pasar+w_jalan+w_nilai));
+      return [d.lat,d.lng,skor];
+    });
+    heatModelLayer=L.heatLayer(pts,{radius:r||30,blur:20,maxZoom:16,max:1,
+      gradient:{0.2:'#1a1aff',0.4:'#00bcd4',0.6:'#4caf50',0.8:'#ffeb3b',1:'#e53935'}});
+  } else if(model==='ols'){
+    // Estimasi OLS: gunakan nilai pasar sebagai proxy (regresi linear sederhana terhadap jarak pasar)
+    // Estimasi = intercept + β*jarak_pasar (disimulasi dari data)
+    const meanPasar=sampelData.reduce((a,d)=>a+d.pasar,0)/sampelData.length;
+    const maxVal=Math.max(...sampelData.map(d=>d.pasar));
+    pts=sampelData.map(d=>{
+      // Simple OLS proxy: nilai tinggi di area padat (jarak pasar kecil, nilai tinggi)
+      const est = d.pasar * (1 - 0.15*(d.jarak_pasar/5000));
+      const intensity = Math.min(1, Math.max(0, est/maxVal));
+      return [d.lat,d.lng,intensity];
+    });
+    heatModelLayer=L.heatLayer(pts,{radius:r||30,blur:20,maxZoom:16,max:1,
+      gradient:{0.2:'#311b92',0.4:'#7b1fa2',0.6:'#e91e63',0.8:'#ff9800',1:'#ffff00'}});
+  } else if(model==='gwr'){
+    // Local R² GWR: simulasi berdasarkan kepadatan spasial titik sampel
+    pts=sampelData.map((d,i)=>{
+      // R² lokal lebih tinggi di area dengan banyak tetangga (kepadatan titik)
+      const neighbors=sampelData.filter(o=>{
+        const dlat=o.lat-d.lat, dlng=o.lng-d.lng;
+        return Math.sqrt(dlat*dlat+dlng*dlng)<0.015 && o!==d;
+      }).length;
+      const r2 = Math.min(1, 0.40 + (neighbors/10)*0.55 + (d.pasar/25e6)*0.05);
+      return [d.lat,d.lng,r2];
+    });
+    heatModelLayer=L.heatLayer(pts,{radius:r||30,blur:20,maxZoom:16,max:1,
+      gradient:{0.2:'#004d40',0.4:'#00897b',0.6:'#a5d6a7',0.8:'#fff176',1:'#e53935'}});
+  }
+}
+
+function toggleHeatModel(model,el){
+  // Matikan semua heatmap model lain
+  ['ahp','ols','gwr'].forEach(m=>{
+    if(m!==model){
+      const chk=document.getElementById('l-heat-'+m);
+      if(chk)chk.checked=false;
+    }
+  });
+  document.getElementById('heatModelCtrl').style.display=el.checked?'flex':'none';
+  if(el.checked){
+    activeHeatModel=model;
+    const r=parseInt(document.getElementById('heatModelR').value)||30;
+    buildHeatModel(model,r);
+    if(heatModelLayer)heatModelLayer.addTo(map);
+  } else {
+    activeHeatModel=null;
+    if(heatModelLayer){map.removeLayer(heatModelLayer);heatModelLayer=null;}
+  }
+}
+
+function updateHeatModel(v){
+  document.getElementById('hvalTxt2')&&(document.getElementById('hvalTxt2').textContent=v);
+  if(activeHeatModel&&heatModelLayer){
+    buildHeatModel(activeHeatModel,parseInt(v));
+    heatModelLayer.addTo(map);
+  }
+}
+
+function setOpacity(name,v){
+  const l=layers[name];if(!l)return;
+  l.eachLayer&&l.eachLayer(ly=>{if(ly.setStyle)ly.setStyle({fillOpacity:v/100*0.75});});
+}
+function switchBM(k){Object.values(basemaps).forEach(b=>map.removeLayer(b));basemaps[k].addTo(map);}
+function swtab(name,btn){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.stab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+}
+
+/* Choropleth switch — sync toolbar & sidebar */
+function switchChoro(mode,triggerEl){
+  currentChoro=mode;
+  // sync semua button
+  ['ahp','ols','gwr'].forEach(m=>{
+    document.getElementById('btn-'+m)?.classList.remove('on');
+    document.getElementById('ctab-'+m)?.classList.remove('active');
+  });
+  document.getElementById('btn-'+mode)?.classList.add('on');
+  document.getElementById('ctab-'+mode)?.classList.add('active');
+
+  // hapus semua choropleth
+  ['choroAHP','choroOLS','choroGWR'].forEach(k=>{if(layers[k])map.removeLayer(layers[k]);});
+  // tampilin yang sesuai
+  const target={ahp:'choroAHP',ols:'choroOLS',gwr:'choroGWR'}[mode];
+  if(layers[target]&&document.getElementById('l-choro').checked)layers[target].addTo(map);
+  if(mode==='gwr'){
+    // GWR legends beda
+    document.querySelector('.leg-block:first-child .leg-title').textContent='GWR Local R² (warna)';
+  }
+}
+
+/* Filter */
+function filterKelas(k,btn){
+  activeKelas=k;
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
+  btn.classList.add('on');
+  applyFilter();
+}
+function filterKel(v){activeKel=v;applyFilter();}
+function applyFilter(){
+  activeData=sampelData.filter(d=>{
+    if(activeKelas!=='all'&&d.kelas!==activeKelas)return false;
+    if(activeKel!=='all'&&d.kelurahan!==activeKel)return false;
+    return true;
+  });
+  rebuildMarkers();
+  if(activeData.length>0)map.fitBounds(L.latLngBounds(activeData.map(d=>[d.lat,d.lng])).pad(.2));
+  setStatus(`📍 Filter: ${activeData.length} titik`);
+}
+function rebuildMarkers(){buildMarkers(activeData);}
+function doSearch(v){
+  const q=v.toLowerCase().trim();
+  if(!q){resetAll();return;}
+  const filtered=sampelData.filter(d=>
+    d.kelurahan.toLowerCase().includes(q)||
+    d.id.toLowerCase().includes(q)||
+    d.zona_njop.toLowerCase().includes(q)
+  );
+  buildMarkers(filtered);
+  if(filtered.length>0)map.fitBounds(L.latLngBounds(filtered.map(d=>[d.lat,d.lng])).pad(.25));
+  setStatus(`🔍 ${filtered.length} titik ditemukan`);
+}
+function resetAll(){
+  activeKelas='all';activeKel='all';activeData=sampelData;
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
+  document.querySelector('.chip').classList.add('on');
+  document.getElementById('selKel').value='all';
+  document.getElementById('srch').value='';
+  buildMarkers(sampelData);
+  map.setView([-7.160,112.650],14);
+  setStatus('Klik titik atau poligon untuk detail');
+}
+function setStatus(msg){document.getElementById('statusMsg').textContent=msg;}
+</script>
+</body>
+</html>
